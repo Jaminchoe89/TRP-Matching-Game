@@ -227,9 +227,6 @@ export async function createScene({ canvas, boardArea, faceUrls, backUrl, ramUrl
     metalness: 0.55,
     clearcoat: 1,
   });
-  // Raised rim around the medallion on each card back.
-  const ringGeometry = new THREE.TorusGeometry(0.244, 0.02, 14, 64);
-
   const cards = Array.from({ length: COLUMNS * ROWS }, (_, index) => {
     const column = index % COLUMNS;
     const row = Math.floor(index / COLUMNS);
@@ -249,9 +246,7 @@ export async function createScene({ canvas, boardArea, faceUrls, backUrl, ramUrl
     const face = new THREE.Mesh(faceGeometry, faceMaterials.get(faceUrls[0]));
     face.position.z = -CARD_D / 2 - 0.002;
     face.rotation.y = Math.PI;
-    const ring = new THREE.Mesh(ringGeometry, goldMaterial);
-    ring.position.z = CARD_D / 2;
-    flipper.add(body, back, face, ring);
+    flipper.add(body, back, face);
     slot.add(flipper);
     board.add(slot);
     return { index, column, row, home, slot, flipper, body, face, up: false, running: [] };
