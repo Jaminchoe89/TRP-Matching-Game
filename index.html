@@ -3,61 +3,46 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" href="./assets/cards/Back.png?v=20261222a" />
     <title>Capital Allocation Strategy</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700;8..144,800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./styles.css?v=20260827b" />
+    <link rel="stylesheet" href="./styles.css?v=20261222a" />
+    <script type="importmap">
+      { "imports": { "three": "./vendor/three.module.js" } }
+    </script>
   </head>
   <body>
-    <main class="app-shell">
-      <section class="game-card">
-        <section class="game-overlay" id="game-overlay" aria-live="polite">
-          <div class="overlay-panel">
-            <img
-              id="overlay-logo"
-              class="overlay-logo"
-              src="./1x/Logo Light Blue.png"
-              alt="Logo"
-            />
-            <p id="overlay-message" class="overlay-message" hidden></p>
-            <p id="overlay-instructions" class="overlay-instructions">
-              Flip two cards at a time. Match <strong>three pairs within 20 seconds</strong> to win a prize. Gifts are available on a <strong>first-come, first-served basis, while stocks last.</strong>
-            </p>
-            <button id="overlay-button" class="primary-button" type="button">
-              Start
-            </button>
+    <canvas id="stage" aria-hidden="true"></canvas>
+
+    <main class="game">
+      <div class="playfield">
+        <header class="hud">
+          <h1>Capital Allocation Strategy</h1>
+          <div class="timer-ring" role="timer" aria-label="Seconds left">
+            <strong id="timer">20</strong>
           </div>
-        </section>
+        </header>
+        <section class="game-board" id="game-board" aria-label="Memory card board"></section>
+      </div>
 
-        <div class="playfield">
-          <header class="hud">
-            <h2>Capital Allocation Strategy</h2>
-
-            <div class="timer-ring" aria-live="polite">
-              <strong id="timer">20</strong>
-            </div>
-          </header>
-
-          <section
-            class="game-board"
-            id="game-board"
-            aria-label="Memory card board"
-          ></section>
+      <section class="game-overlay" id="game-overlay" aria-live="polite">
+        <div class="overlay-panel">
+          <img id="overlay-logo" class="overlay-logo" src="./1x/Logo Light Blue.png" alt="T. Rowe Price" />
+          <p id="overlay-message" class="overlay-message" hidden></p>
+          <p id="overlay-instructions" class="overlay-instructions">
+            Flip two cards at a time. Match <strong>three pairs within 20 seconds</strong> to win a prize. Gifts are available on a <strong>first-come, first-served basis, while stocks last.</strong>
+          </p>
+          <button id="overlay-button" class="primary-button" type="button">Start</button>
         </div>
       </section>
     </main>
 
-    <template id="card-template">
-      <button class="memory-card" type="button">
-        <span class="card-face card-front"></span>
-        <span class="card-face card-back"></span>
-      </button>
-    </template>
-
-    <script src="./script.js?v=20260827b"></script>
+    <script src="./vendor/motion.js"></script>
+    <script type="module" src="./script.js?v=20261222a"></script>
   </body>
 </html>

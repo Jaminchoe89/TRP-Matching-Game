@@ -1,42 +1,55 @@
+import { createScene } from "./scene.js?v=20261222a";
+import { playSound, setMusicUrgent, startMusic, stopMusic, unlockAudio } from "./audio.js?v=20261222a";
+
+const V = "20261222a";
 const TURN_LENGTH = 20;
 const CARD_COUNT = 12;
 const TARGET_MATCHED_PAIRS = 3;
-const CARD_BACK_IMAGE = "./assets/cards/Back.png?v=20260827b";
-const SOUND_VOLUME_MULTIPLIER = 12;
-const CARD_FACE_IMAGES = [
-  "./assets/cards/Front 1.png?v=20260827b",
-  "./assets/cards/Front 2.png?v=20260827b",
-  "./assets/cards/Front 3.png?v=20260827b",
-  "./assets/cards/Front 4.png?v=20260827b",
-  "./assets/cards/Front 5.png?v=20260827b",
-  "./assets/cards/Front 5.png?v=20260827b",
-];
+const CARD_BACK_IMAGE = `./assets/cards/Back.png?v=${V}`;
+const FACE = {
+  aum: { image: `./assets/cards/Front 1.png?v=${V}`, name: "AUM, US$1.9 Tn" },
+  expertise: { image: `./assets/cards/Front 2.png?v=${V}`, name: "Expertise, 905" },
+  founded: { image: `./assets/cards/Front 3.png?v=${V}`, name: "Founded in 1937" },
+  presence: { image: `./assets/cards/Front 4.png?v=${V}`, name: "Presence, 16 markets" },
+};
+// Six pairs. Pink and blue appear twice, so any two of their four cards match.
+const PAIRS = ["aum", "aum", "expertise", "founded", "presence", "presence"];
 
 const state = {
   timer: TURN_LENGTH,
   timerHandle: null,
-  flipBackHandle: null,
+  turnHandle: null,
   endOverlayHandle: null,
-  musicHandle: null,
-  musicMode: null,
-  musicPhraseIndex: 0,
   cards: [],
-  flippedIds: [],
+  flipped: [],
   lockBoard: false,
   finished: false,
   started: false,
 };
 
+const { animate } = window.Motion;
+const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const playfield = document.querySelector(".playfield");
 const gameBoard = document.querySelector("#game-board");
 const timerLabel = document.querySelector("#timer");
-const cardTemplate = document.querySelector("#card-template");
 const timerRing = document.querySelector(".timer-ring");
 const gameOverlay = document.querySelector("#game-overlay");
+const overlayPanel = document.querySelector(".overlay-panel");
 const overlayLogo = document.querySelector("#overlay-logo");
 const overlayMessage = document.querySelector("#overlay-message");
 const overlayInstructions = document.querySelector("#overlay-instructions");
 const overlayButton = document.querySelector("#overlay-button");
-let audioContext;
+let stage = null;
+
+// Transparent buttons sit over the 3D cards: they take taps and keyboard focus.
+const buttons = Array.from({ length: CARD_COUNT }, (_, index) => {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "card-hit";
+  button.dataset.index = index;
+  gameBoard.appendChild(button);
+  return button;
+});
 
 function shuffle(items) {
   const copy = [...items];
@@ -49,348 +62,80 @@ function shuffle(items) {
   return copy;
 }
 
-function createDeck(cardCount) {
-  const pairCount = cardCount / 2;
-  const images = shuffle(CARD_FACE_IMAGES).slice(0, pairCount);
-  const deck = images.flatMap((image, pairIndex) => [
-    { id: `${pairIndex}-a`, pairId: image, image, matched: false, justMatched: false },
-    { id: `${pairIndex}-b`, pairId: image, image, matched: false, justMatched: false },
-  ]);
-
-  return shuffle(deck);
+function createDeck() {
+  return shuffle(PAIRS.flatMap((face) => [face, face])).map((face) => ({ face, matched: false }));
 }
 
-function getAudioContext() {
-  if (!audioContext) {
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContextClass) {
-      return null;
+function updateButtons() {
+  buttons.forEach((button, index) => {
+    const card = state.cards[index];
+    const faceUp = card.matched || state.flipped.includes(index);
+    const label = faceUp ? FACE[card.face].name : "face down";
+    button.setAttribute("aria-label", `Card ${index + 1}, ${label}${card.matched ? ", matched" : ""}`);
+    button.disabled = !state.started;
+    if (document.body.classList.contains("flat")) {
+      // No WebGL: show the flat artwork instead.
+      button.style.backgroundImage = `url("${faceUp ? FACE[card.face].image : CARD_BACK_IMAGE}")`;
     }
-    audioContext = new AudioContextClass();
-  }
-
-  if (audioContext.state === "suspended") {
-    audioContext.resume().catch(() => {});
-  }
-
-  return audioContext;
-}
-
-function playTone({
-  frequency,
-  duration,
-  type = "sine",
-  volume = 0.04,
-  attack = 0.005,
-  release = 0.08,
-  detune = 0,
-  startAt = 0,
-}) {
-  const context = getAudioContext();
-
-  if (!context) {
-    return;
-  }
-
-  const start = context.currentTime + startAt;
-  const end = start + duration;
-  const oscillator = context.createOscillator();
-  const gainNode = context.createGain();
-  const filterNode = context.createBiquadFilter();
-
-  oscillator.type = type;
-  oscillator.frequency.setValueAtTime(frequency, start);
-  oscillator.detune.setValueAtTime(detune, start);
-  filterNode.type = "lowpass";
-  filterNode.frequency.setValueAtTime(2400, start);
-  filterNode.Q.setValueAtTime(0.8, start);
-  gainNode.gain.setValueAtTime(0.0001, start);
-  gainNode.gain.linearRampToValueAtTime(
-    Math.min(volume * SOUND_VOLUME_MULTIPLIER, 0.7),
-    start + attack
-  );
-  gainNode.gain.exponentialRampToValueAtTime(0.0001, end + release);
-
-  oscillator.connect(filterNode);
-  filterNode.connect(gainNode);
-  gainNode.connect(context.destination);
-  oscillator.start(start);
-  oscillator.stop(end + release);
-}
-
-function playFlipSound() {
-  playTone({ frequency: 720, duration: 0.04, type: "triangle", volume: 0.02, release: 0.05 });
-  playTone({ frequency: 960, duration: 0.03, type: "sine", volume: 0.014, release: 0.04, startAt: 0.015 });
-}
-
-function playMatchSound() {
-  playTone({ frequency: 660, duration: 0.09, type: "sine", volume: 0.035, release: 0.08 });
-  playTone({ frequency: 990, duration: 0.12, type: "triangle", volume: 0.026, release: 0.1, startAt: 0.06 });
-  playTone({ frequency: 1320, duration: 0.09, type: "sine", volume: 0.018, release: 0.08, startAt: 0.09 });
-}
-
-function playMismatchSound() {
-  playTone({ frequency: 320, duration: 0.06, type: "triangle", volume: 0.022, release: 0.06 });
-  playTone({ frequency: 240, duration: 0.09, type: "sine", volume: 0.018, release: 0.08, startAt: 0.045 });
-}
-
-function playStartSound() {
-  playTone({ frequency: 392, duration: 0.1, type: "sine", volume: 0.022, release: 0.08 });
-  playTone({ frequency: 523.25, duration: 0.12, type: "triangle", volume: 0.022, release: 0.1, startAt: 0.07 });
-  playTone({ frequency: 659.25, duration: 0.14, type: "sine", volume: 0.018, release: 0.12, startAt: 0.13 });
-}
-
-function playTimesUpSound() {
-  playTone({ frequency: 523.25, duration: 0.08, type: "triangle", volume: 0.02, release: 0.08 });
-  playTone({ frequency: 392, duration: 0.1, type: "triangle", volume: 0.024, release: 0.1, startAt: 0.08 });
-  playTone({ frequency: 261.63, duration: 0.16, type: "sine", volume: 0.02, release: 0.14, startAt: 0.16 });
-}
-
-function playVictoryJingle() {
-  playTone({ frequency: 523.25, duration: 0.08, type: "triangle", volume: 0.028, release: 0.08 });
-  playTone({ frequency: 659.25, duration: 0.1, type: "triangle", volume: 0.03, release: 0.09, startAt: 0.09 });
-  playTone({ frequency: 783.99, duration: 0.1, type: "sine", volume: 0.032, release: 0.1, startAt: 0.18 });
-  playTone({ frequency: 1046.5, duration: 0.2, type: "sine", volume: 0.034, release: 0.14, startAt: 0.3 });
-  playTone({ frequency: 1318.51, duration: 0.18, type: "triangle", volume: 0.024, release: 0.12, startAt: 0.34 });
-  playTone({ frequency: 1174.66, duration: 0.15, type: "triangle", volume: 0.026, release: 0.11, startAt: 0.52 });
-  playTone({ frequency: 1318.51, duration: 0.16, type: "sine", volume: 0.028, release: 0.12, startAt: 0.64 });
-  playTone({ frequency: 1567.98, duration: 0.18, type: "triangle", volume: 0.03, release: 0.14, startAt: 0.78 });
-  playTone({ frequency: 2093, duration: 0.34, type: "sine", volume: 0.034, release: 0.18, startAt: 0.96 });
-  playTone({ frequency: 2637.02, duration: 0.28, type: "triangle", volume: 0.02, release: 0.16, startAt: 1.04 });
-}
-
-function playCountdownTick(secondsRemaining) {
-  if (secondsRemaining <= 0 || secondsRemaining > 5) {
-    return;
-  }
-
-  const urgencyStep = 6 - secondsRemaining;
-  const baseFrequency = 640 + urgencyStep * 55;
-
-  playTone({
-    frequency: baseFrequency,
-    duration: 0.05,
-    type: "square",
-    volume: 0.018 + urgencyStep * 0.003,
-    release: 0.05,
   });
-  playTone({
-    frequency: baseFrequency + 170,
-    duration: 0.035,
-    type: "triangle",
-    volume: 0.012 + urgencyStep * 0.002,
-    release: 0.04,
-    startAt: 0.045,
-  });
-}
-
-function playBackgroundMusicLoop(mode) {
-  if (!state.started || state.finished) {
-    return;
-  }
-
-  const phraseIndex = state.musicPhraseIndex;
-  state.musicPhraseIndex += 1;
-
-  if (mode === "urgent") {
-    if (phraseIndex % 2 === 0) {
-      playTone({ frequency: 130.81, duration: 0.16, type: "triangle", volume: 0.01, release: 0.09 });
-      playTone({ frequency: 261.63, duration: 0.08, type: "sine", volume: 0.009, release: 0.08, startAt: 0.02 });
-      playTone({ frequency: 329.63, duration: 0.08, type: "sine", volume: 0.0095, release: 0.08, startAt: 0.15 });
-      playTone({ frequency: 392, duration: 0.08, type: "sine", volume: 0.01, release: 0.08, startAt: 0.28 });
-      playTone({ frequency: 164.81, duration: 0.16, type: "triangle", volume: 0.0105, release: 0.09, startAt: 0.42 });
-      playTone({ frequency: 329.63, duration: 0.08, type: "sine", volume: 0.0095, release: 0.08, startAt: 0.44 });
-      playTone({ frequency: 392, duration: 0.08, type: "sine", volume: 0.01, release: 0.08, startAt: 0.57 });
-      playTone({ frequency: 493.88, duration: 0.08, type: "sine", volume: 0.0105, release: 0.08, startAt: 0.7 });
-      playTone({ frequency: 196, duration: 0.16, type: "triangle", volume: 0.011, release: 0.09, startAt: 0.84 });
-      playTone({ frequency: 392, duration: 0.08, type: "sine", volume: 0.01, release: 0.08, startAt: 0.86 });
-      playTone({ frequency: 493.88, duration: 0.08, type: "sine", volume: 0.0105, release: 0.08, startAt: 0.99 });
-      playTone({ frequency: 523.25, duration: 0.1, type: "sine", volume: 0.011, release: 0.09, startAt: 1.12 });
-    } else {
-      playTone({ frequency: 146.83, duration: 0.16, type: "triangle", volume: 0.0102, release: 0.09 });
-      playTone({ frequency: 293.66, duration: 0.08, type: "sine", volume: 0.0092, release: 0.08, startAt: 0.02 });
-      playTone({ frequency: 349.23, duration: 0.08, type: "sine", volume: 0.0098, release: 0.08, startAt: 0.15 });
-      playTone({ frequency: 440, duration: 0.08, type: "sine", volume: 0.0102, release: 0.08, startAt: 0.28 });
-      playTone({ frequency: 174.61, duration: 0.16, type: "triangle", volume: 0.0108, release: 0.09, startAt: 0.42 });
-      playTone({ frequency: 349.23, duration: 0.08, type: "sine", volume: 0.0098, release: 0.08, startAt: 0.44 });
-      playTone({ frequency: 440, duration: 0.08, type: "sine", volume: 0.0102, release: 0.08, startAt: 0.57 });
-      playTone({ frequency: 523.25, duration: 0.08, type: "sine", volume: 0.0108, release: 0.08, startAt: 0.7 });
-      playTone({ frequency: 220, duration: 0.16, type: "triangle", volume: 0.0112, release: 0.09, startAt: 0.84 });
-      playTone({ frequency: 440, duration: 0.08, type: "sine", volume: 0.0102, release: 0.08, startAt: 0.86 });
-      playTone({ frequency: 523.25, duration: 0.08, type: "sine", volume: 0.0108, release: 0.08, startAt: 0.99 });
-      playTone({ frequency: 587.33, duration: 0.1, type: "sine", volume: 0.0112, release: 0.09, startAt: 1.12 });
-    }
-
-    state.musicHandle = window.setTimeout(() => {
-      playBackgroundMusicLoop(mode);
-    }, 860);
-    return;
-  }
-
-  if (phraseIndex % 4 === 0) {
-    playTone({ frequency: 130.81, duration: 0.18, type: "triangle", volume: 0.0085, release: 0.12 });
-    playTone({ frequency: 261.63, duration: 0.12, type: "sine", volume: 0.007, release: 0.1, startAt: 0.04 });
-    playTone({ frequency: 329.63, duration: 0.12, type: "sine", volume: 0.0072, release: 0.1, startAt: 0.32 });
-    playTone({ frequency: 392, duration: 0.12, type: "sine", volume: 0.0074, release: 0.1, startAt: 0.6 });
-    playTone({ frequency: 164.81, duration: 0.18, type: "triangle", volume: 0.0088, release: 0.12, startAt: 0.88 });
-    playTone({ frequency: 329.63, duration: 0.12, type: "sine", volume: 0.0072, release: 0.1, startAt: 0.92 });
-    playTone({ frequency: 392, duration: 0.12, type: "sine", volume: 0.0074, release: 0.1, startAt: 1.2 });
-    playTone({ frequency: 523.25, duration: 0.14, type: "sine", volume: 0.0078, release: 0.11, startAt: 1.48 });
-  } else if (phraseIndex % 4 === 1) {
-    playTone({ frequency: 146.83, duration: 0.18, type: "triangle", volume: 0.0086, release: 0.12 });
-    playTone({ frequency: 293.66, duration: 0.12, type: "sine", volume: 0.0071, release: 0.1, startAt: 0.04 });
-    playTone({ frequency: 349.23, duration: 0.12, type: "sine", volume: 0.0073, release: 0.1, startAt: 0.32 });
-    playTone({ frequency: 440, duration: 0.12, type: "sine", volume: 0.0075, release: 0.1, startAt: 0.6 });
-    playTone({ frequency: 174.61, duration: 0.18, type: "triangle", volume: 0.0089, release: 0.12, startAt: 0.88 });
-    playTone({ frequency: 349.23, duration: 0.12, type: "sine", volume: 0.0073, release: 0.1, startAt: 0.92 });
-    playTone({ frequency: 440, duration: 0.12, type: "sine", volume: 0.0075, release: 0.1, startAt: 1.2 });
-    playTone({ frequency: 587.33, duration: 0.14, type: "sine", volume: 0.0079, release: 0.11, startAt: 1.48 });
-  } else if (phraseIndex % 4 === 2) {
-    playTone({ frequency: 130.81, duration: 0.18, type: "triangle", volume: 0.0085, release: 0.12 });
-    playTone({ frequency: 261.63, duration: 0.12, type: "sine", volume: 0.007, release: 0.1, startAt: 0.04 });
-    playTone({ frequency: 329.63, duration: 0.12, type: "sine", volume: 0.0072, release: 0.1, startAt: 0.32 });
-    playTone({ frequency: 392, duration: 0.12, type: "sine", volume: 0.0074, release: 0.1, startAt: 0.6 });
-    playTone({ frequency: 196, duration: 0.18, type: "triangle", volume: 0.009, release: 0.12, startAt: 0.88 });
-    playTone({ frequency: 392, duration: 0.12, type: "sine", volume: 0.0074, release: 0.1, startAt: 0.92 });
-    playTone({ frequency: 493.88, duration: 0.12, type: "sine", volume: 0.0076, release: 0.1, startAt: 1.2 });
-    playTone({ frequency: 659.25, duration: 0.14, type: "sine", volume: 0.008, release: 0.11, startAt: 1.48 });
-  } else {
-    playTone({ frequency: 123.47, duration: 0.18, type: "triangle", volume: 0.0084, release: 0.12 });
-    playTone({ frequency: 246.94, duration: 0.12, type: "sine", volume: 0.0069, release: 0.1, startAt: 0.04 });
-    playTone({ frequency: 329.63, duration: 0.12, type: "sine", volume: 0.0071, release: 0.1, startAt: 0.32 });
-    playTone({ frequency: 369.99, duration: 0.12, type: "sine", volume: 0.0073, release: 0.1, startAt: 0.6 });
-    playTone({ frequency: 164.81, duration: 0.18, type: "triangle", volume: 0.0088, release: 0.12, startAt: 0.88 });
-    playTone({ frequency: 329.63, duration: 0.12, type: "sine", volume: 0.0071, release: 0.1, startAt: 0.92 });
-    playTone({ frequency: 440, duration: 0.12, type: "sine", volume: 0.0075, release: 0.1, startAt: 1.2 });
-    playTone({ frequency: 493.88, duration: 0.14, type: "sine", volume: 0.0077, release: 0.11, startAt: 1.48 });
-  }
-
-  state.musicHandle = window.setTimeout(() => {
-    playBackgroundMusicLoop(mode);
-  }, 1960);
-}
-
-function stopBackgroundMusic() {
-  window.clearTimeout(state.musicHandle);
-  state.musicHandle = null;
-  state.musicMode = null;
-  state.musicPhraseIndex = 0;
-}
-
-function setBackgroundMusic(mode) {
-  if (!state.started || state.finished) {
-    return;
-  }
-
-  if (state.musicMode === mode && state.musicHandle) {
-    return;
-  }
-
-  stopBackgroundMusic();
-  state.musicMode = mode;
-  playBackgroundMusicLoop(mode);
-}
-
-function startTimer() {
-  window.clearInterval(state.timerHandle);
-  state.timer = TURN_LENGTH;
-  updateTimer();
-
-  state.timerHandle = window.setInterval(() => {
-    if (state.finished) {
-      return;
-    }
-
-    state.timer -= 1;
-    updateTimer();
-
-    if (state.timer <= 0) {
-      stopBackgroundMusic();
-      playTimesUpSound();
-      finishGame("Time's up.");
-      return;
-    }
-
-    if (state.timer <= 5) {
-      setBackgroundMusic("urgent");
-    }
-
-    playCountdownTick(state.timer);
-  }, 1000);
 }
 
 function updateTimer() {
   timerLabel.textContent = String(state.timer);
-  const progress = `${(state.timer / TURN_LENGTH) * 100}%`;
-  timerRing.style.setProperty("--timer-progress", progress);
+  timerRing.style.setProperty("--timer-progress", state.timer / TURN_LENGTH);
+  const urgent = state.started && state.timer <= 5;
+  timerRing.classList.toggle("urgent", urgent);
+  if (urgent && !calm) {
+    animate(timerRing, { scale: [1.16, 1] }, { duration: 0.45 });
+  }
 }
 
-function renderBoard() {
-  gameBoard.innerHTML = "";
-
-  state.cards.forEach((card) => {
-    const fragment = cardTemplate.content.cloneNode(true);
-    const button = fragment.querySelector(".memory-card");
-    const frontFace = fragment.querySelector(".card-front");
-    const backFace = fragment.querySelector(".card-back");
-
-    button.dataset.id = card.id;
-    frontFace.style.backgroundImage = `url("${CARD_BACK_IMAGE}")`;
-    backFace.style.backgroundImage = `url("${card.image}")`;
-
-    if (card.matched) {
-      button.classList.add("flipped", "matched");
-      button.disabled = true;
-    }
-
-    if (card.justMatched) {
-      button.classList.add("celebrate");
-    }
-
-    if (state.flippedIds.includes(card.id)) {
-      button.classList.add("flipped");
-    }
-
-    gameBoard.appendChild(fragment);
-  });
-}
-
-function updateStatus() {
-  renderBoard();
+function matchedPairCount() {
+  return state.cards.filter((card) => card.matched).length / 2;
 }
 
 function showOverlay(buttonLabel, message = "") {
-  window.clearTimeout(state.endOverlayHandle);
   overlayMessage.textContent = message;
   overlayMessage.hidden = !message;
   overlayLogo.hidden = Boolean(message);
   overlayInstructions.hidden = Boolean(message);
   overlayButton.textContent = buttonLabel;
   gameOverlay.classList.remove("hidden");
+  if (!calm) {
+    animate(
+      overlayPanel,
+      { opacity: [0, 1], y: [40, 0], rotateX: [-18, 0], scale: [0.94, 1] },
+      { type: "spring", duration: 0.7, bounce: 0.25 }
+    );
+  }
 }
 
-function hideOverlay() {
-  gameOverlay.classList.add("hidden");
-}
-
-function showIntroOverlay() {
-  resetBoard();
-  showOverlay("Start");
+function clearTimers() {
+  window.clearInterval(state.timerHandle);
+  window.clearTimeout(state.turnHandle);
+  window.clearTimeout(state.endOverlayHandle);
 }
 
 function resetBoard() {
-  state.cards = createDeck(CARD_COUNT);
-  state.flippedIds = [];
+  clearTimers();
+  stopMusic();
+  state.cards = createDeck();
+  state.flipped = [];
   state.lockBoard = false;
   state.finished = false;
   state.started = false;
   state.timer = TURN_LENGTH;
-  window.clearInterval(state.timerHandle);
-  window.clearTimeout(state.flipBackHandle);
-  window.clearTimeout(state.endOverlayHandle);
-  stopBackgroundMusic();
   updateTimer();
-  updateStatus();
+  updateButtons();
+}
+
+function showIntroOverlay() {
+  resetBoard();
+  if (stage) {
+    stage.idle = true;
+    stage.gather();
+  }
+  showOverlay("Start");
 }
 
 function buildEndMessage(matchedPairs) {
@@ -407,120 +152,140 @@ function buildEndMessage(matchedPairs) {
   return "You matched 0 pairs. Thanks for giving it a try!";
 }
 
-function finishGame(reason = "Nice run.") {
+function finishGame() {
+  clearTimers();
   state.finished = true;
   state.started = false;
-  window.clearInterval(state.timerHandle);
-  window.clearTimeout(state.flipBackHandle);
-  stopBackgroundMusic();
-  const matchedPairs = state.cards.filter((card) => card.matched).length / 2;
+  stopMusic();
+  updateButtons();
+  const matchedPairs = matchedPairCount();
+  const won = matchedPairs >= TARGET_MATCHED_PAIRS;
+  playSound(won ? "win" : "timeup");
+  if (won) stage?.celebrate();
   showOverlay("Play Again", buildEndMessage(matchedPairs));
-  state.endOverlayHandle = window.setTimeout(() => {
-    resetBoard();
-    showOverlay("Start");
-  }, 5000);
+  state.endOverlayHandle = window.setTimeout(showIntroOverlay, 5000);
+}
+
+function startTimer() {
+  state.timerHandle = window.setInterval(() => {
+    state.timer -= 1;
+    updateTimer();
+
+    if (state.timer <= 0) {
+      finishGame();
+      return;
+    }
+
+    if (state.timer <= 5) {
+      if (state.timer === 5) setMusicUrgent();
+      playSound("tick", { rate: 1 + (5 - state.timer) * 0.06 });
+    }
+  }, 1000);
 }
 
 function checkForMatch() {
-  const [firstId, secondId] = state.flippedIds;
-  const firstCard = state.cards.find((card) => card.id === firstId);
-  const secondCard = state.cards.find((card) => card.id === secondId);
+  const [first, second] = state.flipped;
 
-  if (firstCard.pairId === secondCard.pairId) {
-    playMatchSound();
-    firstCard.matched = true;
-    secondCard.matched = true;
-    firstCard.justMatched = true;
-    secondCard.justMatched = true;
-    state.flippedIds = [];
+  if (state.cards[first].face === state.cards[second].face) {
+    state.cards[first].matched = true;
+    state.cards[second].matched = true;
+    state.flipped = [];
     state.lockBoard = false;
-
-    updateStatus();
-    firstCard.justMatched = false;
-    secondCard.justMatched = false;
-
-    const matchedPairs = state.cards.filter((card) => card.matched).length / 2;
-
-    if (matchedPairs === CARD_COUNT / 2) {
-      stopBackgroundMusic();
-      playVictoryJingle();
-      finishGame("Congratulations!");
-      return;
-    }
+    playSound("match", { rate: 1 + (matchedPairCount() - 1) * 0.04 });
+    stage?.match([first, second]);
+    updateButtons();
+    if (matchedPairCount() === CARD_COUNT / 2) finishGame();
     return;
   }
 
-  playMismatchSound();
-  state.lockBoard = true;
-  const mismatchedButtons = state.flippedIds
-    .map((id) => gameBoard.querySelector(`[data-id="${id}"]`))
-    .filter(Boolean);
-
-  window.clearTimeout(state.flipBackHandle);
-  state.flipBackHandle = window.setTimeout(() => {
-    mismatchedButtons.forEach((button) => {
-      button.classList.remove("flipped");
-    });
-    state.flipBackHandle = window.setTimeout(() => {
-      state.flippedIds = [];
+  playSound("mismatch");
+  stage?.mismatch([first, second]);
+  state.turnHandle = window.setTimeout(() => {
+    stage?.flip(first, false);
+    stage?.flip(second, false);
+    state.turnHandle = window.setTimeout(() => {
+      state.flipped = [];
       state.lockBoard = false;
-      updateStatus();
-    }, 340);
-  }, 120);
+      updateButtons();
+    }, 280);
+  }, 180);
 }
 
 function handleCardClick(event) {
-  const button = event.target.closest(".memory-card");
+  const button = event.target.closest(".card-hit");
 
   if (!button || state.lockBoard || state.finished || !state.started) {
     return;
   }
 
-  const { id } = button.dataset;
-  const card = state.cards.find((item) => item.id === id);
+  const index = Number(button.dataset.index);
 
-  if (!card || card.matched || state.flippedIds.includes(id)) {
+  if (state.cards[index].matched || state.flipped.includes(index)) {
     return;
   }
 
-  state.flippedIds.push(id);
-  button.classList.add("flipped");
-  playFlipSound();
+  state.flipped.push(index);
+  playSound("flip", { rate: 0.95 + Math.random() * 0.1 });
+  stage?.flip(index, true);
+  updateButtons();
 
-  if (state.flippedIds.length === 2) {
+  if (state.flipped.length === 2) {
     state.lockBoard = true;
-    window.setTimeout(() => {
-      checkForMatch();
-    }, 320);
-  } else {
-    state.lockBoard = false;
+    state.turnHandle = window.setTimeout(checkForMatch, 340);
   }
 }
 
-function startGame(event) {
-  if (event) {
-    event.preventDefault();
-  }
-
+function startGame() {
   resetBoard();
   state.started = true;
-  hideOverlay();
-  playStartSound();
-  setBackgroundMusic("normal");
+  gameOverlay.classList.add("hidden");
+  if (stage) {
+    stage.idle = false;
+    stage.deal();
+    stage.setFaces(state.cards.map((card) => FACE[card.face].image));
+  }
+  updateButtons();
+  playSound("start");
+  startMusic();
   startTimer();
 }
 
-function handleOverlayButtonClick(event) {
-  if (overlayButton.textContent.trim() === "Play Again") {
-    event.preventDefault();
+overlayButton.addEventListener("click", () => {
+  unlockAudio();
+  if (state.finished) {
     showIntroOverlay();
-    return;
+  } else {
+    startGame();
   }
-
-  startGame(event);
-}
-
-overlayButton.addEventListener("click", handleOverlayButtonClick);
+});
 gameBoard.addEventListener("click", handleCardClick);
 
+resetBoard();
+overlayButton.disabled = true;
+
+try {
+  stage = await createScene({
+    canvas: document.querySelector("#stage"),
+    boardArea: gameBoard,
+    faceUrls: Object.values(FACE).map((face) => face.image),
+    backUrl: CARD_BACK_IMAGE,
+    onLayout(boxes, board) {
+      const area = gameBoard.getBoundingClientRect();
+      boxes.forEach((box, index) => {
+        Object.assign(buttons[index].style, {
+          left: `${box.left - area.left}px`,
+          top: `${box.top - area.top}px`,
+          width: `${box.width}px`,
+          height: `${box.height}px`,
+        });
+      });
+      playfield.style.setProperty("--board-width", `${board.width}px`);
+    },
+  });
+} catch (error) {
+  console.warn("3D view unavailable, using flat cards", error);
+  document.body.classList.add("flat");
+}
+
+overlayButton.disabled = false;
 showIntroOverlay();

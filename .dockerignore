@@ -4,5 +4,5 @@
 supabase
 Dockerfile
 .dockerignore
-*.ai
+**/*.ai
 assets/cards/1x
