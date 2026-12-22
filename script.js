@@ -1,7 +1,7 @@
-import { createScene } from "./scene.js?v=20261222c";
-import { playSound, setMusicUrgent, startMusic, stopMusic, unlockAudio } from "./audio.js?v=20261222c";
+import { createScene } from "./scene.js?v=20261223a";
+import { playSound, setMusicUrgent, startMusic, stopMusic, unlockAudio } from "./audio.js?v=20261223a";
 
-const V = "20261222c";
+const V = "20261223a";
 const TURN_LENGTH = 20;
 const CARD_COUNT = 12;
 const TARGET_MATCHED_PAIRS = 3;
@@ -11,9 +11,9 @@ const FACE = {
   scale: { image: `./assets/cards/Front 2.png?v=${V}`, name: "Scale, US $1.86 trn" },
   expertise: { image: `./assets/cards/Front 3.png?v=${V}`, name: "Expertise, 750+" },
   reach: { image: `./assets/cards/Front 4.png?v=${V}`, name: "Reach, 50+" },
+  confidence: { image: `./assets/cards/Front 5.png?v=${V}`, name: "Invest with confidence" },
+  wordmark: { image: `./assets/cards/Front 6.png?v=${V}`, name: "T. Rowe Price" },
 };
-// Six pairs. Experience and Scale appear twice, so any two of their four cards match.
-const PAIRS = ["experience", "experience", "scale", "scale", "expertise", "reach"];
 
 const state = {
   timer: TURN_LENGTH,
@@ -64,7 +64,7 @@ function shuffle(items) {
 }
 
 function createDeck() {
-  return shuffle(PAIRS.flatMap((face) => [face, face])).map((face) => ({ face, matched: false }));
+  return shuffle(Object.keys(FACE).flatMap((face) => [face, face])).map((face) => ({ face, matched: false }));
 }
 
 function updateButtons() {
@@ -95,8 +95,9 @@ function matchedPairCount() {
   return state.cards.filter((card) => card.matched).length / 2;
 }
 
-function showOverlay(buttonLabel, message = "", greeting = "新年快乐") {
+function showOverlay(buttonLabel, message = "", greeting = "") {
   overlayGreeting.textContent = greeting;
+  overlayGreeting.hidden = !greeting;
   overlayMessage.textContent = message;
   overlayMessage.hidden = !message;
   overlayLogo.hidden = Boolean(message);
@@ -164,7 +165,7 @@ function finishGame() {
   const won = matchedPairs >= TARGET_MATCHED_PAIRS;
   playSound(won ? "win" : "timeup");
   if (won) stage?.celebrate();
-  showOverlay("Play Again", buildEndMessage(matchedPairs), won ? "恭喜发财" : "新年快乐");
+  showOverlay("Play Again", buildEndMessage(matchedPairs), won ? "恭喜发财" : "");
   state.endOverlayHandle = window.setTimeout(showIntroOverlay, 5000);
 }
 
@@ -271,6 +272,8 @@ try {
     boardArea: gameBoard,
     faceUrls: Object.values(FACE).map((face) => face.image),
     backUrl: CARD_BACK_IMAGE,
+    ramUrl: `./assets/scene/ram.png?v=${V}`,
+    raysUrl: `./assets/scene/rays.png?v=${V}`,
     onLayout(boxes, board) {
       const area = gameBoard.getBoundingClientRect();
       boxes.forEach((box, index) => {

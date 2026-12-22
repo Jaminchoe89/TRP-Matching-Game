@@ -1,5 +1,5 @@
-// Chinese New Year table: thick gold-edged cards, lanterns, coins, ingots,
-// drifting plum blossom and confetti.
+// Chinese New Year scene: thick gold cards on a cream wall, red lanterns, the
+// T. Rowe Price sheep, coins, ingots, red hills, sparkles and confetti.
 import * as THREE from "three";
 import { RoomEnvironment } from "./vendor/RoomEnvironment.js";
 
@@ -7,18 +7,21 @@ const { animate } = window.Motion;
 const COLUMNS = 4;
 const ROWS = 3;
 const CARD_W = 1;
-const CARD_H = 1.4;
+const CARD_H = 1.16;
 const CARD_D = 0.09;
-const CORNER = 0.068;
+const CORNER = 0.085;
 const GAP = 0.13;
 const BOARD_W = COLUMNS * CARD_W + (COLUMNS - 1) * GAP;
 const BOARD_H = ROWS * CARD_H + (ROWS - 1) * GAP;
 const FOV = 30;
+const WALL_Z = -0.55;
 // Official card colours from the Illustrator file.
 const GOLD = "#febf10";
 const PINK = "#ed328b";
 const GREEN = "#74c044";
 const BLUE = "#1a81c4";
+const RED = "#c60f26";
+const CREAM = "#fdebdb";
 const BRAND = [GOLD, PINK, GREEN, BLUE];
 const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -38,14 +41,48 @@ function roundedRect(width, height, radius) {
   return shape;
 }
 
-export async function createScene({ canvas, boardArea, faceUrls, backUrl, onLayout }) {
+// Red paper with a gold blossom branch, placed on the side facing the players.
+function paintLantern() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = 512;
+  const ink = canvas.getContext("2d");
+  ink.fillStyle = RED;
+  ink.fillRect(0, 0, 1024, 512);
+  ink.translate(256, 256);
+  ink.strokeStyle = "#f3b73a";
+  ink.fillStyle = "#ffcf5c";
+  ink.lineCap = "round";
+  ink.lineWidth = 7;
+  ink.beginPath();
+  ink.moveTo(-34, 150);
+  ink.bezierCurveTo(-90, 90, -20, 40, -14, -10);
+  ink.bezierCurveTo(-8, -60, 30, -70, 62, -120);
+  ink.moveTo(-40, 66);
+  ink.lineTo(-74, 10);
+  ink.stroke();
+  for (const [x, y, r] of [[-60, 78, 21], [-76, 4, 15], [-8, 26, 23], [14, -52, 25], [66, -122, 16], [52, -20, 13]]) {
+    for (let i = 0; i < 5; i += 1) {
+      const angle = (i / 5) * Math.PI * 2 - Math.PI / 2;
+      ink.beginPath();
+      ink.arc(x + Math.cos(angle) * r * 0.72, y + Math.sin(angle) * r * 0.72, r * 0.52, 0, Math.PI * 2);
+      ink.fill();
+    }
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  return texture;
+}
+
+export async function createScene({ canvas, boardArea, faceUrls, backUrl, ramUrl, raysUrl, onLayout }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color("#5e0b35");
+  scene.background = new THREE.Color(CREAM);
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.35;
@@ -58,39 +95,41 @@ export async function createScene({ canvas, boardArea, faceUrls, backUrl, onLayo
     texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
     return texture;
   };
-  const [backTexture, ...faceTextures] = await Promise.all([backUrl, ...faceUrls].map(loadTexture));
+  const [backTexture, ramTexture, raysTexture, ...faceTextures] = await Promise.all(
+    [backUrl, ramUrl, raysUrl, ...faceUrls].map(loadTexture)
+  );
 
   // --- lighting -----------------------------------------------------------
   const key = new THREE.DirectionalLight("#ffffff", 1.5);
-  key.position.set(-3, 5, 9);
+  key.position.set(-2, 3.6, 10);
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
   Object.assign(key.shadow.camera, { left: -5, right: 5, top: 6, bottom: -6, near: 1, far: 20 });
-  key.shadow.radius = 6;
+  key.shadow.radius = 9;
   key.shadow.bias = -0.0005;
   scene.add(key, new THREE.AmbientLight("#ffe9d6", 0.55));
   const glows = [
     [GOLD, 4.5, 4.5],
-    [PINK, -4.5, -4.5],
+    ["#fff1dc", -4.5, -4.5],
     [GOLD, -4.5, 4.5],
-    [PINK, 4.5, -4.5],
+    ["#fff1dc", 4.5, -4.5],
   ].map(([color, x, y]) => {
-    const light = new THREE.PointLight(color, 26, 14, 1.8);
+    const light = new THREE.PointLight(color, 11, 14, 1.8);
     light.position.set(x, y, 1.6);
     scene.add(light);
     return light;
   });
 
   // --- table --------------------------------------------------------------
-  // Overlapping-wave silk pattern, tinted from the brand pink.
+  // Cream wall with a faint overlapping-wave pattern.
   const silk = document.createElement("canvas");
   silk.width = 256;
   silk.height = 128;
   const ink = silk.getContext("2d");
-  ink.fillStyle = "#8f1450";
+  ink.fillStyle = CREAM;
   ink.fillRect(0, 0, 256, 128);
-  ink.strokeStyle = "#a81c61";
-  ink.lineWidth = 5;
+  ink.strokeStyle = "#f8dfc8";
+  ink.lineWidth = 4;
   for (const [cx, cy] of [[0, 64], [128, 64], [256, 64], [64, 0], [192, 0], [64, 128], [192, 128]]) {
     for (const r of [60, 40, 20]) {
       ink.beginPath();
@@ -105,14 +144,17 @@ export async function createScene({ canvas, boardArea, faceUrls, backUrl, onLayo
   silkTexture.anisotropy = 8;
   const table = new THREE.Mesh(
     new THREE.PlaneGeometry(80, 80),
-    new THREE.MeshLambertMaterial({ map: silkTexture, envMapIntensity: 0 })
+    new THREE.MeshBasicMaterial({ map: silkTexture })
   );
-  table.position.z = -0.9;
-  table.receiveShadow = true;
-  scene.add(table);
+  table.position.z = WALL_Z;
+  // Shadows fall on their own layer so the cream stays an exact colour.
+  const shade = new THREE.Mesh(table.geometry, new THREE.ShadowMaterial({ color: "#8a3d10", opacity: 0.17 }));
+  shade.position.z = WALL_Z + 0.01;
+  shade.receiveShadow = true;
+  scene.add(table, shade);
 
   const board = new THREE.Group();
-  board.rotation.x = -0.17; // lean the top row away for depth
+  board.rotation.x = -0.1; // lean the top row away for depth
   scene.add(board);
 
   // --- cards --------------------------------------------------------------
@@ -174,7 +216,19 @@ export async function createScene({ canvas, boardArea, faceUrls, backUrl, onLayo
     return material;
   };
   const backMaterial = printMaterial(backTexture);
+  backMaterial.emissiveIntensity = 0.88;
   const faceMaterials = new Map(faceUrls.map((url, i) => [url, printMaterial(faceTextures[i])]));
+
+  const goldMaterial = new THREE.MeshPhysicalMaterial({
+    color: GOLD,
+    emissive: GOLD,
+    emissiveIntensity: 0.18,
+    roughness: 0.24,
+    metalness: 0.55,
+    clearcoat: 1,
+  });
+  // Raised rim around the medallion on each card back.
+  const ringGeometry = new THREE.TorusGeometry(0.244, 0.02, 14, 64);
 
   const cards = Array.from({ length: COLUMNS * ROWS }, (_, index) => {
     const column = index % COLUMNS;
@@ -195,7 +249,9 @@ export async function createScene({ canvas, boardArea, faceUrls, backUrl, onLayo
     const face = new THREE.Mesh(faceGeometry, faceMaterials.get(faceUrls[0]));
     face.position.z = -CARD_D / 2 - 0.002;
     face.rotation.y = Math.PI;
-    flipper.add(body, back, face);
+    const ring = new THREE.Mesh(ringGeometry, goldMaterial);
+    ring.position.z = CARD_D / 2;
+    flipper.add(body, back, face, ring);
     slot.add(flipper);
     board.add(slot);
     return { index, column, row, home, slot, flipper, body, face, up: false, running: [] };
@@ -211,22 +267,16 @@ export async function createScene({ canvas, boardArea, faceUrls, backUrl, onLayo
   }
 
   // --- festive decorations -------------------------------------------------
-  const goldMaterial = new THREE.MeshPhysicalMaterial({
-    color: GOLD,
-    emissive: GOLD,
-    emissiveIntensity: 0.18,
-    roughness: 0.24,
-    metalness: 0.55,
-    clearcoat: 1,
-  });
+  const lanternTexture = paintLantern();
   const lanternMaterial = new THREE.MeshPhysicalMaterial({
-    color: PINK,
-    emissive: PINK,
-    emissiveIntensity: 0.55,
+    map: lanternTexture,
+    emissiveMap: lanternTexture,
+    emissive: "#ffffff",
+    emissiveIntensity: 0.22,
     roughness: 0.45,
     clearcoat: 0.4,
   });
-  const silkMaterial = new THREE.MeshLambertMaterial({ color: PINK, emissive: PINK, emissiveIntensity: 0.4 });
+  const silkMaterial = new THREE.MeshLambertMaterial({ color: RED, emissive: RED, emissiveIntensity: 0.15 });
 
   // Lantern hung from its string: origin is the centre of the lantern body.
   const lanternBody = new THREE.SphereGeometry(0.42, 96, 32);
@@ -252,8 +302,8 @@ export async function createScene({ canvas, boardArea, faceUrls, backUrl, onLayo
     part(lanternBody, lanternMaterial, 0);
     part(capGeometry, goldMaterial, 0.33);
     part(capGeometry, goldMaterial, -0.33);
-    part(stringGeometry, goldMaterial, 4.3, 8);
-    part(stringGeometry, goldMaterial, -0.43, 0.16);
+    part(stringGeometry, silkMaterial, 4.3, 8);
+    part(stringGeometry, silkMaterial, -0.43, 0.16);
     part(beadGeometry, goldMaterial, -0.5);
     part(tasselGeometry, silkMaterial, -0.68);
     return group;
@@ -289,10 +339,10 @@ export async function createScene({ canvas, boardArea, faceUrls, backUrl, onLayo
     return group;
   }
 
-  const lanterns = Array.from({ length: 4 }, (_, i) => ({ object: makeLantern(), phase: i * 1.9, home: new THREE.Vector3() }));
-  const treasures = Array.from({ length: 8 }, (_, i) => ({
-    object: i % 2 ? makeIngot() : makeCoin(),
-    coin: i % 2 === 0,
+  const lanterns = Array.from({ length: 2 }, (_, i) => ({ object: makeLantern(), phase: i * 1.9, home: new THREE.Vector3() }));
+  const treasures = Array.from({ length: 4 }, (_, i) => ({
+    object: i < 2 ? makeCoin() : makeIngot(),
+    coin: i < 2,
     phase: i * 1.7,
     home: new THREE.Vector3(),
   }));
@@ -303,24 +353,85 @@ export async function createScene({ canvas, boardArea, faceUrls, backUrl, onLayo
     scene.add(object);
   });
 
-  // Plum blossom drifting down behind and beside the cards.
-  const blossomShape = new THREE.Shape();
-  for (let i = 0; i <= 60; i += 1) {
-    const angle = (i / 60) * Math.PI * 2;
-    const r = 0.1 * (0.62 + 0.38 * Math.abs(Math.cos(angle * 2.5)));
-    blossomShape[i ? "lineTo" : "moveTo"](Math.cos(angle) * r, Math.sin(angle) * r);
+  // The sheep is flat artwork standing in the scene; it casts a real shadow.
+  const ram = new THREE.Group();
+  const picture = (texture, width, x, y) => {
+    const { width: w, height: h } = texture.image;
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(width, (width * h) / w),
+      new THREE.MeshBasicMaterial({ map: texture, transparent: true, alphaTest: 0.02 })
+    );
+    mesh.position.set(x, y, 0);
+    ram.add(mesh);
+    return mesh;
+  };
+  // Sized so the sheep is 1 unit tall with its feet at the origin.
+  const RAM_W = ramTexture.image.width / ramTexture.image.height;
+  const ramBody = picture(ramTexture, RAM_W, 0, 0.5);
+  ramBody.castShadow = true;
+  ramBody.customDepthMaterial = new THREE.MeshDepthMaterial({
+    depthPacking: THREE.RGBADepthPacking,
+    map: ramTexture,
+    alphaTest: 0.5,
+  });
+  const rays = picture(raysTexture, raysTexture.image.width / ramTexture.image.height, 0.392, 1.041);
+  const ramHome = new THREE.Vector3();
+  const hop = { y: 0 };
+  function cheer(times = 1) {
+    if (calm) return;
+    animate(hop, { y: [0, ...Array.from({ length: times }, () => [0.16, 0]).flat()] }, { duration: 0.42 * times, ease: "easeOut" });
   }
-  const PETALS = calm ? 0 : 34;
-  const petals = new THREE.InstancedMesh(
-    new THREE.ShapeGeometry(blossomShape),
-    new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }),
-    Math.max(PETALS, 1)
+  scene.add(ram);
+
+  // Red hills with gold trim along the bottom. Heights are 0 to 1 across x -1 to 1.
+  const hillMaterial = (color) => new THREE.MeshBasicMaterial({ color });
+  const trimMaterial = new THREE.MeshBasicMaterial({ color: "#f3b13c" });
+  const ease = (v) => v * v * (3 - 2 * v);
+  const mound = (x) => ease(THREE.MathUtils.clamp(x, 0, 1));
+  const HILLS = [
+    { z: -0.25, color: "#cf142f", from: -1.1, to: 1.1, height: (x) => 0.36 + 0.13 * Math.cos(x * 9.4) + 0.12 * x * x },
+    { z: 0.02, color: "#ad0c26", from: -1.1, to: -0.45, height: (x) => 1.02 * mound((-0.45 - x) / 0.62) },
+    { z: 0.02, color: "#ad0c26", from: 0.45, to: 1.1, height: (x) => 1.02 * mound((x - 0.45) / 0.62) },
+  ];
+  const hills = new THREE.Group();
+  HILLS.forEach(({ z, color, from, to, height }) => {
+    const strip = (top, bottom) => {
+      const shape = new THREE.Shape();
+      const steps = 70;
+      for (let i = 0; i <= steps; i += 1) {
+        const x = from + ((to - from) * i) / steps;
+        shape[i ? "lineTo" : "moveTo"](x, top(x));
+      }
+      for (let i = steps; i >= 0; i -= 1) {
+        const x = from + ((to - from) * i) / steps;
+        shape.lineTo(x, bottom(x));
+      }
+      return new THREE.ShapeGeometry(shape);
+    };
+    const hill = new THREE.Mesh(strip(height, () => -1), hillMaterial(color));
+    hill.position.z = z;
+    const trim = new THREE.Mesh(strip((x) => height(x) - 0.07, (x) => height(x) - 0.105), trimMaterial);
+    trim.position.z = z + 0.01;
+    hills.add(hill, trim);
+  });
+  scene.add(hills);
+
+  // Four-point sparkles twinkling on the wall.
+  const starShape = new THREE.Shape();
+  for (let i = 0; i <= 8; i += 1) {
+    const angle = (i / 8) * Math.PI * 2;
+    const r = i % 2 ? 0.026 : 0.13;
+    starShape[i ? "lineTo" : "moveTo"](Math.cos(angle) * r, Math.sin(angle) * r);
+  }
+  const SPARKLES = 16;
+  const sparkles = new THREE.InstancedMesh(
+    new THREE.ShapeGeometry(starShape),
+    new THREE.MeshBasicMaterial({ color: "#f9c650" }),
+    SPARKLES
   );
-  petals.count = PETALS;
-  petals.frustumCulled = false;
-  for (let i = 0; i < PETALS; i += 1) petals.setColorAt(i, new THREE.Color(PINK));
-  scene.add(petals);
-  const view = { halfW: 1, halfH: 1, x: 0, y: 0 };
+  sparkles.frustumCulled = false;
+  scene.add(sparkles);
+  const view = { halfW: 1, halfH: 1, x: 0, y: 0, wide: true, above: 0, below: 0 };
 
   // --- confetti -----------------------------------------------------------
   const CONFETTI = 260;
@@ -380,43 +491,42 @@ export async function createScene({ canvas, boardArea, faceUrls, backUrl, onLayo
     const halfH = height / unitPx / 2;
     const spaceAbove = boardArea.previousElementSibling.getBoundingClientRect().top / unitPx;
     const spaceBelow = (height - area.bottom) / unitPx;
-    Object.assign(view, { halfW, halfH, x: offsetX, y: offsetY });
     const wide = halfW > BOARD_W / 2 + 0.9;
+    Object.assign(view, { halfW, halfH, x: offsetX, y: offsetY, wide, above: spaceAbove, below: spaceBelow });
     const sideRoom = halfW - BOARD_W / 2;
     const top = offsetY + halfH;
+    const bottom = offsetY - halfH;
+    const hillH = Math.min(halfH * 0.27, halfW * 0.27);
+    hills.position.set(offsetX, bottom, 0);
+    hills.scale.set(halfW, hillH, 1);
+
     lanterns.forEach(({ object, home }, i) => {
-      const side = i % 2 ? 1 : -1;
-      const inner = i > 1;
-      if (wide) {
-        // Landscape: a pair either side of the board.
-        const size = Math.min(1.5, sideRoom * 0.42);
-        object.visible = true;
-        object.scale.setScalar(inner ? size * 0.72 : size);
-        home.set(offsetX + side * (BOARD_W / 2 + sideRoom * (inner ? 0.74 : 0.33)), top - size * (inner ? 1.9 : 0.85), 0);
-      } else {
-        // Portrait: a row across the top, only when there is headroom.
-        const size = Math.min(1.15, spaceAbove / 1.15);
-        object.visible = spaceAbove > 0.6;
-        object.scale.setScalar(inner ? size * 0.72 : size);
-        home.set(offsetX + side * halfW * (inner ? 0.27 : 0.74), top - size * (inner ? 0.28 : 0.4), 0);
-      }
+      const side = i ? 1 : -1;
+      // Landscape: either side of the board. Portrait: above the title, if there is headroom.
+      const size = wide ? Math.min(1.45, sideRoom * 0.56) : Math.min(1.5, spaceAbove / 1.36);
+      object.visible = wide || spaceAbove > 0.5;
+      object.scale.setScalar(size);
+      home.set(offsetX + side * (wide ? BOARD_W / 2 + sideRoom * 0.56 : halfW * 0.68), top - size * (wide ? 0.98 : 0.52), 0);
     });
-    treasures.forEach(({ object, home }, i) => {
-      const side = i % 2 ? 1 : -1;
-      const pair = Math.floor(i / 2);
-      if (wide) {
-        object.visible = true;
-        object.scale.setScalar(1.15);
-        home.set(
-          offsetX + side * (BOARD_W / 2 + sideRoom * [0.3, 0.72, 0.45, 0.85][pair]),
-          offsetY - halfH * [0.12, 0.34, 0.62, 0.82][pair],
-          0
-        );
-      } else {
-        object.visible = spaceBelow > 0.75;
-        object.scale.setScalar(1);
-        home.set(offsetX - halfW * 0.88 + (i / 7) * halfW * 1.76, offsetY - halfH + 0.32 + (i % 3) * 0.12, 0);
-      }
+
+    // The sheep stands at the left with two coins; two ingots sit at the right.
+    const props = wide || spaceBelow > 0.75;
+    const ramSize = wide ? Math.min(sideRoom * 0.84, halfH * 0.8) : Math.min(1.8, (spaceBelow - 0.12) * 0.76);
+    ram.visible = props;
+    ram.scale.setScalar(ramSize);
+    ramHome.set(wide ? offsetX - BOARD_W / 2 - sideRoom * 0.47 : offsetX - halfW * 0.3, bottom + hillH * (wide ? 0.72 : 0.52), wide ? 0.05 : -0.1);
+    const unit = ramSize * (wide ? 0.55 : 0.62);
+    const left = wide ? offsetX - BOARD_W / 2 - sideRoom * 0.47 - ramSize * 0.4 : ramHome.x - ramSize * 0.62;
+    const right = wide ? offsetX + BOARD_W / 2 + sideRoom * 0.52 : offsetX + halfW * 0.5;
+    [
+      [left - unit * 0.12, hillH * 0.95 + unit * 0.12, 0.12, 0.8],
+      [left + unit * 0.42, hillH * 0.72, 0.3, 0.72],
+      [right + unit * 0.4, hillH * 0.95 + unit * 0.16, 0.12, 1.02],
+      [right - unit * 0.42, hillH * 0.8, 0.3, 0.82],
+    ].forEach(([x, y, z, size], i) => {
+      treasures[i].object.visible = props;
+      treasures[i].object.scale.setScalar(size * unit);
+      treasures[i].home.set(x, bottom + y, z);
     });
 
     const boxes = cards.map(({ home }) => {
@@ -453,6 +563,7 @@ export async function createScene({ canvas, boardArea, faceUrls, backUrl, onLayo
     },
 
     match(indexes) {
+      cheer();
       indexes.forEach((index) => {
         const card = cards[index];
         settle(card);
@@ -515,6 +626,7 @@ export async function createScene({ canvas, boardArea, faceUrls, backUrl, onLayo
     },
 
     celebrate() {
+      cheer(4);
       [-1.4, 0, 1.4].forEach((x, i) => {
         window.setTimeout(() => burst(new THREE.Vector3(x, -0.5, 1), 80, 4.6), i * 180);
       });
@@ -550,34 +662,45 @@ export async function createScene({ canvas, boardArea, faceUrls, backUrl, onLayo
         card.flipper.position.z += (Math.max(0, wave) * 0.35 * strength - card.flipper.position.z) * 0.08;
       });
       glows.forEach((light, i) => {
-        light.intensity = 20 + Math.sin(time * 0.8 + i * 1.6) * 8;
+        light.intensity = 11 + Math.sin(time * 0.8 + i * 1.6) * 5;
       });
     }
     const drift = calm ? 0 : 1;
     lanterns.forEach(({ object, home, phase }) => {
       const swing = Math.sin(time * 0.9 + phase) * 0.045 * drift;
       object.position.set(home.x + swing * 1.6, home.y, home.z);
-      object.rotation.set(0, time * 0.15 * drift + phase, swing);
+      object.rotation.set(0, Math.sin(time * 0.5 + phase) * 0.3 * drift, swing);
     });
     treasures.forEach(({ object, coin, home, phase }) => {
-      object.position.set(home.x, home.y + Math.sin(time * 0.8 + phase) * 0.07 * drift, home.z);
-      if (coin) object.rotation.set(0.15, time * 0.7 * drift + phase, 0.1);
-      else object.rotation.set(0.42, Math.sin(time * 0.5 + phase) * 0.5 * drift, 0);
+      object.position.set(home.x, home.y, home.z);
+      if (coin) object.rotation.set(-0.5, 0.28 + Math.sin(time * 0.9 + phase) * 0.22 * drift, 0.1);
+      else object.rotation.set(0.42, Math.sin(time * 0.5 + phase) * 0.3 * drift, 0);
     });
-    for (let i = 0; i < PETALS; i += 1) {
-      const seed = (i * 0.618) % 1;
-      const fall = (time * (0.035 + seed * 0.03) + i * 0.37) % 1;
-      dummy.position.set(
-        view.x + (((i * 0.754) % 1) * 2 - 1) * view.halfW + Math.sin(time * 0.6 + i) * 0.25,
-        view.y + view.halfH * 1.1 - fall * view.halfH * 2.2,
-        -0.45
-      );
-      dummy.rotation.set(Math.sin(time * 0.9 + i) * 0.9, Math.cos(time * 0.7 + i) * 0.9, time * 0.4 + i);
-      dummy.scale.setScalar(0.7 + seed * 0.8);
+    const breathe = Math.sin(time * 2.1) * 0.012 * drift;
+    ram.position.set(ramHome.x, ramHome.y + hop.y * ram.scale.x, ramHome.z);
+    ram.rotation.z = Math.sin(time * 1.05) * 0.025 * drift;
+    ramBody.scale.set(1 - breathe, 1 + breathe, 1);
+    ramBody.position.y = 0.5 + breathe / 2;
+    rays.scale.setScalar(1 + Math.sin(time * 4.2) * 0.1 * drift);
+    for (let i = 0; i < SPARKLES; i += 1) {
+      const twinkle = calm ? 0.7 : Math.max(0, Math.sin(time * 1.1 + i * 2.4));
+      // Only in the open wall around the board, never behind the title.
+      const across = (i * 0.618 + 0.09) % 1;
+      const along = (i * 0.381 + 0.2) % 1;
+      const side = i % 2 ? 1 : -1;
+      if (view.wide) {
+        const reach = BOARD_W / 2 + 0.2 + across * (view.halfW - BOARD_W / 2 - 0.3);
+        dummy.position.set(view.x + side * reach, view.y + (along * 1.5 - 0.55) * view.halfH, WALL_Z + 0.03);
+      } else {
+        const y = side > 0 ? view.halfH - along * view.above * 0.85 : -view.halfH + (0.4 + along * 0.55) * view.below;
+        dummy.position.set(view.x + (across * 2 - 1) * view.halfW * 0.92, view.y + y, WALL_Z + 0.03);
+      }
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.setScalar(twinkle * (0.6 + ((i * 0.27) % 1) * 0.7));
       dummy.updateMatrix();
-      petals.setMatrixAt(i, dummy.matrix);
+      sparkles.setMatrixAt(i, dummy.matrix);
     }
-    petals.instanceMatrix.needsUpdate = true;
+    sparkles.instanceMatrix.needsUpdate = true;
     pieces.forEach((piece, i) => {
       if (piece.life > 0) {
         piece.life -= dt;

@@ -1,7 +1,8 @@
 :root {
   --navy: #091a36;
   --white: #ffffff;
-  --pink: #ed328b;
+  --red: #c8102e;
+  --cream: #fdebdb;
   --gold: #febf10;
   --gold-deep: #b57f00;
   --pad: clamp(14px, 2.4vmin, 32px);
@@ -21,7 +22,7 @@ body {
   overflow: hidden;
   font-family: "Roboto Flex", sans-serif;
   color: var(--white);
-  background: #5e0b35;
+  background: var(--cream);
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
@@ -44,46 +45,91 @@ body {
 .playfield {
   --board-width: 100%;
   height: 100%;
-  padding: var(--pad);
+  /* Extra room at the bottom for the red hills. */
+  padding: var(--pad) var(--pad) max(var(--pad), 8.5vh);
   display: grid;
   /* Board area is capped near the board's own shape so tall screens stay centred. */
-  grid-template-rows: auto minmax(0, calc((100vw - var(--pad) * 2) * 1.04));
+  grid-template-rows: auto minmax(0, calc((100vw - var(--pad) * 2) * 0.87));
   align-content: center;
   gap: clamp(8px, 1.6vmin, 20px);
 }
 
 .hud {
-  width: var(--board-width);
-  max-width: 100%;
-  margin: 0 auto;
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
-  gap: 18px;
+  gap: clamp(8px, 2.6vmin, 30px);
 }
 
-.season,
-.overlay-greeting {
-  margin: 0;
-  color: var(--gold);
+.hud-title {
+  grid-column: 2;
+  text-align: center;
 }
 
 .season {
-  margin-bottom: 0.35em;
-  font-size: clamp(0.72rem, 2.5vmin, 1.9rem);
+  margin: 0 0 0.3em;
+  color: var(--red);
+  font-size: clamp(1rem, 4.3vmin, 3.2rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
   white-space: nowrap;
-  font-weight: 700;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
 }
 
-.season span,
+.hud h1 {
+  margin: 0;
+  line-height: 0;
+}
+
+.hud h1 img {
+  width: 82%;
+  height: auto;
+}
+
+/* Gold corner lines, fading out along the top and sides */
+.frame {
+  position: absolute;
+  inset: clamp(8px, 1.8vmin, 20px);
+  pointer-events: none;
+}
+
+.frame i {
+  --fret: clamp(16px, 3.4vmin, 40px);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 30%;
+  height: 58%;
+  background:
+    linear-gradient(90deg, #c98a1b, transparent) top / 100% 2px no-repeat,
+    linear-gradient(#c98a1b, transparent) left / 2px 100% no-repeat;
+}
+
+.frame i::before,
+.frame i::after {
+  content: "";
+  position: absolute;
+  border: 2px solid #c98a1b;
+  width: var(--fret);
+  height: calc(var(--fret) * 0.5);
+}
+
+.frame i::after {
+  width: calc(var(--fret) * 0.5);
+  height: var(--fret);
+}
+
+.frame i:last-child {
+  left: auto;
+  right: 0;
+  transform: scaleX(-1);
+}
+
 .overlay-greeting {
+  margin: 0;
+  color: var(--gold);
   font-family: "Noto Serif SC", "Microsoft YaHei", "PingFang SC", serif;
   font-weight: 900;
-}
-
-.season span {
-  margin-right: 0.4em;
 }
 
 .overlay-greeting {
@@ -113,27 +159,27 @@ body {
   --timer-progress: 1;
   --ring: var(--gold);
   flex: none;
-  width: clamp(72px, 13vmin, 150px);
+  width: clamp(56px, 12.5vmin, 150px);
   aspect-ratio: 1;
   display: grid;
   place-items: center;
   border-radius: 50%;
   background:
     radial-gradient(circle at 35% 28%, #1b3866, var(--navy) 72%) content-box,
-    conic-gradient(var(--ring) calc(var(--timer-progress) * 360deg), rgba(9, 26, 54, 0.75) 0);
+    conic-gradient(var(--ring) calc(var(--timer-progress) * 360deg), #e9cfa6 0);
   padding: clamp(7px, 1.2vmin, 14px);
   box-shadow:
     inset 0 3px 5px rgba(255, 255, 255, 0.4),
     inset 0 -5px 8px rgba(0, 0, 0, 0.45),
-    0 14px 28px rgba(0, 0, 0, 0.5);
+    0 8px 18px rgba(120, 60, 10, 0.35);
 }
 
 .timer-ring.urgent {
-  --ring: var(--pink);
+  --ring: #ff2b45;
 }
 
 .timer-ring strong {
-  font-size: clamp(1.8rem, 5.4vmin, 4rem);
+  font-size: clamp(1.5rem, 5.4vmin, 4rem);
   font-weight: 800;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -148,7 +194,7 @@ body {
   position: absolute;
   padding: 0;
   border: none;
-  border-radius: 7% / 5%;
+  border-radius: 8.5% / 7.3%;
   background: transparent center / cover no-repeat;
   cursor: pointer;
 }
@@ -171,7 +217,7 @@ body {
   place-items: center;
   padding: 18px;
   perspective: 1200px;
-  background: radial-gradient(circle, rgba(40, 3, 21, 0.6), rgba(40, 3, 21, 0.25));
+  background: radial-gradient(circle, rgba(70, 14, 10, 0.5), rgba(70, 14, 10, 0.2));
   transition: opacity 220ms ease, visibility 220ms ease;
 }
 
@@ -271,7 +317,7 @@ body {
 .flat .card-hit {
   position: static;
   height: 100%;
-  aspect-ratio: 1 / 1.4;
+  aspect-ratio: 1 / 1.16;
 }
 
 @media (prefers-reduced-motion: reduce) {

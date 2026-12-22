@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" type="image/png" href="./assets/cards/Back.png?v=20261222c" />
+    <link rel="icon" type="image/png" href="./assets/cards/Back.png?v=20261223a" />
     <title>Helping investors thrive in an evolving world</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -12,10 +12,10 @@
       rel="stylesheet"
     />
     <link
-      href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@900&text=%E6%96%B0%E5%B9%B4%E5%BF%AB%E4%B9%90%E6%81%AD%E5%96%9C%E5%8F%91%E8%B4%A2&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@900&text=%E6%81%AD%E5%96%9C%E5%8F%91%E8%B4%A2&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./styles.css?v=20261222c" />
+    <link rel="stylesheet" href="./styles.css?v=20261223a" />
     <script type="importmap">
       { "imports": { "three": "./vendor/three.module.js" } }
     </script>
@@ -24,11 +24,12 @@
     <canvas id="stage" aria-hidden="true"></canvas>
 
     <main class="game">
+      <div class="frame" aria-hidden="true"><i></i><i></i></div>
       <div class="playfield">
         <header class="hud">
-          <div>
-            <p class="season"><span lang="zh-Hans">新年快乐</span> Happy Chinese New Year 2027</p>
-            <h1>Helping investors thrive in an evolving world</h1>
+          <div class="hud-title">
+            <p class="season">Happy Chinese New Year 2027</p>
+            <h1><img src="./assets/scene/wordmark.svg" alt="T. Rowe Price" /></h1>
           </div>
           <div class="timer-ring" role="timer" aria-label="Seconds left">
             <strong id="timer">20</strong>
@@ -39,7 +40,7 @@
 
       <section class="game-overlay" id="game-overlay" aria-live="polite">
         <div class="overlay-panel">
-          <p id="overlay-greeting" class="overlay-greeting" lang="zh-Hans">新年快乐</p>
+          <p id="overlay-greeting" class="overlay-greeting" lang="zh-Hans" hidden></p>
           <img id="overlay-logo" class="overlay-logo" src="./1x/Logo White.png" alt="T. Rowe Price" />
           <p id="overlay-message" class="overlay-message" hidden></p>
           <p id="overlay-instructions" class="overlay-instructions">
@@ -51,6 +52,6 @@
     </main>
 
     <script src="./vendor/motion.js"></script>
-    <script type="module" src="./script.js?v=20261222c"></script>
+    <script type="module" src="./script.js?v=20261223a"></script>
   </body>
 </html>
