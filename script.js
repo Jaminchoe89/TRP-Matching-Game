@@ -1,7 +1,7 @@
-import { createScene } from "./scene.js?v=20261223a";
-import { playSound, setMusicUrgent, startMusic, stopMusic, unlockAudio } from "./audio.js?v=20261223a";
+import { createScene } from "./scene.js?v=20261223b";
+import { playSound, setMusicUrgent, startMusic, stopMusic, unlockAudio } from "./audio.js?v=20261223b";
 
-const V = "20261223a";
+const V = "20261223b";
 const TURN_LENGTH = 20;
 const CARD_COUNT = 12;
 const TARGET_MATCHED_PAIRS = 3;
@@ -11,9 +11,10 @@ const FACE = {
   scale: { image: `./assets/cards/Front 2.png?v=${V}`, name: "Scale, US $1.86 trn" },
   expertise: { image: `./assets/cards/Front 3.png?v=${V}`, name: "Expertise, 750+" },
   reach: { image: `./assets/cards/Front 4.png?v=${V}`, name: "Reach, 50+" },
-  confidence: { image: `./assets/cards/Front 5.png?v=${V}`, name: "Invest with confidence" },
-  wordmark: { image: `./assets/cards/Front 6.png?v=${V}`, name: "T. Rowe Price" },
+  confidence: { image: `./assets/cards/Front 5.png?v=${V}`, name: "Invest with confidence, T. Rowe Price" },
 };
+// Six pairs. The brand card appears four times, and any two of the four match.
+const PAIRS = [...Object.keys(FACE), "confidence"];
 
 const state = {
   timer: TURN_LENGTH,
@@ -64,7 +65,7 @@ function shuffle(items) {
 }
 
 function createDeck() {
-  return shuffle(Object.keys(FACE).flatMap((face) => [face, face])).map((face) => ({ face, matched: false }));
+  return shuffle(PAIRS.flatMap((face) => [face, face])).map((face) => ({ face, matched: false }));
 }
 
 function updateButtons() {
