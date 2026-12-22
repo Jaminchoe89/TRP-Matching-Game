@@ -1,19 +1,19 @@
-import { createScene } from "./scene.js?v=20261222a";
-import { playSound, setMusicUrgent, startMusic, stopMusic, unlockAudio } from "./audio.js?v=20261222a";
+import { createScene } from "./scene.js?v=20261222b";
+import { playSound, setMusicUrgent, startMusic, stopMusic, unlockAudio } from "./audio.js?v=20261222b";
 
-const V = "20261222a";
+const V = "20261222b";
 const TURN_LENGTH = 20;
 const CARD_COUNT = 12;
 const TARGET_MATCHED_PAIRS = 3;
 const CARD_BACK_IMAGE = `./assets/cards/Back.png?v=${V}`;
 const FACE = {
-  aum: { image: `./assets/cards/Front 1.png?v=${V}`, name: "AUM, US$1.9 Tn" },
-  expertise: { image: `./assets/cards/Front 2.png?v=${V}`, name: "Expertise, 905" },
-  founded: { image: `./assets/cards/Front 3.png?v=${V}`, name: "Founded in 1937" },
-  presence: { image: `./assets/cards/Front 4.png?v=${V}`, name: "Presence, 16 markets" },
+  experience: { image: `./assets/cards/Front 1.png?v=${V}`, name: "Experience, 1937" },
+  scale: { image: `./assets/cards/Front 2.png?v=${V}`, name: "Scale, US $1.86 trn" },
+  expertise: { image: `./assets/cards/Front 3.png?v=${V}`, name: "Expertise, 750+" },
+  reach: { image: `./assets/cards/Front 4.png?v=${V}`, name: "Reach, 50+" },
 };
-// Six pairs. Pink and blue appear twice, so any two of their four cards match.
-const PAIRS = ["aum", "aum", "expertise", "founded", "presence", "presence"];
+// Six pairs. Experience and Scale appear twice, so any two of their four cards match.
+const PAIRS = ["experience", "experience", "scale", "scale", "expertise", "reach"];
 
 const state = {
   timer: TURN_LENGTH,
@@ -35,6 +35,7 @@ const timerLabel = document.querySelector("#timer");
 const timerRing = document.querySelector(".timer-ring");
 const gameOverlay = document.querySelector("#game-overlay");
 const overlayPanel = document.querySelector(".overlay-panel");
+const overlayGreeting = document.querySelector("#overlay-greeting");
 const overlayLogo = document.querySelector("#overlay-logo");
 const overlayMessage = document.querySelector("#overlay-message");
 const overlayInstructions = document.querySelector("#overlay-instructions");
@@ -94,7 +95,8 @@ function matchedPairCount() {
   return state.cards.filter((card) => card.matched).length / 2;
 }
 
-function showOverlay(buttonLabel, message = "") {
+function showOverlay(buttonLabel, message = "", greeting = "新年快乐") {
+  overlayGreeting.textContent = greeting;
   overlayMessage.textContent = message;
   overlayMessage.hidden = !message;
   overlayLogo.hidden = Boolean(message);
@@ -162,7 +164,7 @@ function finishGame() {
   const won = matchedPairs >= TARGET_MATCHED_PAIRS;
   playSound(won ? "win" : "timeup");
   if (won) stage?.celebrate();
-  showOverlay("Play Again", buildEndMessage(matchedPairs));
+  showOverlay("Play Again", buildEndMessage(matchedPairs), won ? "恭喜发财" : "新年快乐");
   state.endOverlayHandle = window.setTimeout(showIntroOverlay, 5000);
 }
 

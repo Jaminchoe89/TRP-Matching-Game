@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" type="image/png" href="./assets/cards/Back.png?v=20261222a" />
+    <link rel="icon" type="image/png" href="./assets/cards/Back.png?v=20261222b" />
     <title>Capital Allocation Strategy</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -11,7 +11,11 @@
       href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700;8..144,800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./styles.css?v=20261222a" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@900&text=%E6%96%B0%E5%B9%B4%E5%BF%AB%E4%B9%90%E6%81%AD%E5%96%9C%E5%8F%91%E8%B4%A2&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css?v=20261222b" />
     <script type="importmap">
       { "imports": { "three": "./vendor/three.module.js" } }
     </script>
@@ -22,7 +26,10 @@
     <main class="game">
       <div class="playfield">
         <header class="hud">
-          <h1>Capital Allocation Strategy</h1>
+          <div>
+            <p class="season"><span lang="zh-Hans">新年快乐</span> Happy Chinese New Year 2027</p>
+            <h1>Capital Allocation Strategy</h1>
+          </div>
           <div class="timer-ring" role="timer" aria-label="Seconds left">
             <strong id="timer">20</strong>
           </div>
@@ -32,7 +39,8 @@
 
       <section class="game-overlay" id="game-overlay" aria-live="polite">
         <div class="overlay-panel">
-          <img id="overlay-logo" class="overlay-logo" src="./1x/Logo Light Blue.png" alt="T. Rowe Price" />
+          <p id="overlay-greeting" class="overlay-greeting" lang="zh-Hans">新年快乐</p>
+          <img id="overlay-logo" class="overlay-logo" src="./1x/Logo White.png" alt="T. Rowe Price" />
           <p id="overlay-message" class="overlay-message" hidden></p>
           <p id="overlay-instructions" class="overlay-instructions">
             Flip two cards at a time. Match <strong>three pairs within 20 seconds</strong> to win a prize. Gifts are available on a <strong>first-come, first-served basis, while stocks last.</strong>
@@ -43,6 +51,6 @@
     </main>
 
     <script src="./vendor/motion.js"></script>
-    <script type="module" src="./script.js?v=20261222a"></script>
+    <script type="module" src="./script.js?v=20261222b"></script>
   </body>
 </html>

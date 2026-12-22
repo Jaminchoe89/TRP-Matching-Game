@@ -1,9 +1,9 @@
 // Suno-generated music and effects, played through Web Audio for tight timing.
-const V = "20261222a";
+const V = "20261222b";
 const VOLUME = { flip: 0.7, match: 0.8, mismatch: 0.7, start: 0.7, win: 1, timeup: 0.8, tick: 0.75 };
 const MUSIC_VOLUME = 0.45;
-const MUSIC_LOOP_START = 4.03; // bar lines at 120 BPM
-const MUSIC_LOOP_END = 44.03;
+const MUSIC_LOOP_START = 2; // bar lines at 120 BPM
+const MUSIC_LOOP_END = 26.05;
 
 let context;
 let master;
