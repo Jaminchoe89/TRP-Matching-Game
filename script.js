@@ -1,7 +1,8 @@
-import { createScene } from "./scene.js?v=20261223c";
-import { playSound, setMusicUrgent, startMusic, stopMusic, unlockAudio } from "./audio.js?v=20261223c";
+import { createScene } from "./scene.js?v=20261223d";
+import { DIGITS } from "./digits.js?v=20261223d";
+import { playSound, setMusicUrgent, startMusic, stopMusic, unlockAudio } from "./audio.js?v=20261223d";
 
-const V = "20261223c";
+const V = "20261223d";
 const TURN_LENGTH = 20;
 const CARD_COUNT = 12;
 const TARGET_MATCHED_PAIRS = 3;
@@ -33,6 +34,7 @@ const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const playfield = document.querySelector(".playfield");
 const gameBoard = document.querySelector("#game-board");
 const timerLabel = document.querySelector("#timer");
+const timerArt = document.querySelector("#timer-art");
 const timerRing = document.querySelector(".timer-ring");
 const gameOverlay = document.querySelector("#game-overlay");
 const overlayPanel = document.querySelector(".overlay-panel");
@@ -82,8 +84,22 @@ function updateButtons() {
   });
 }
 
+// The number is drawn in the brand headline typeface; the text stays for screen readers.
+function drawTimer() {
+  let x = 0;
+  const paths = [...String(state.timer)].map((digit) => {
+    const { width, path } = DIGITS[digit];
+    const mark = `<path transform="translate(${x} 0)" d="${path}" />`;
+    x += width + 3;
+    return mark;
+  });
+  timerArt.setAttribute("viewBox", `0 0 ${x - 3} 90`);
+  timerArt.innerHTML = paths.join("");
+}
+
 function updateTimer() {
   timerLabel.textContent = String(state.timer);
+  drawTimer();
   timerRing.style.setProperty("--timer-progress", state.timer / TURN_LENGTH);
   const urgent = state.started && state.timer <= 5;
   timerRing.classList.toggle("urgent", urgent);
