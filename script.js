@@ -1,8 +1,8 @@
-import { createScene } from "./scene.js?v=20261223g";
-import { DIGITS } from "./digits.js?v=20261223g";
-import { playSound, setMusicUrgent, startMusic, stopMusic, unlockAudio } from "./audio.js?v=20261223g";
+import { createScene } from "./scene.js?v=20261223h";
+import { DIGITS } from "./digits.js?v=20261223h";
+import { playSound, setMusicUrgent, startMusic, stopMusic, unlockAudio } from "./audio.js?v=20261223h";
 
-const V = "20261223g";
+const V = "20261223h";
 const TURN_LENGTH = 20;
 const CARD_COUNT = 12;
 const TARGET_MATCHED_PAIRS = 3;
@@ -298,6 +298,7 @@ try {
   stage = await createScene({
     canvas: document.querySelector("#stage"),
     boardArea: gameBoard,
+    timerArea: timerRing,
     clearArea: document.querySelector(".hud h1"),
     faceUrls: Object.values(FACE).map((face) => face.image),
     backUrl: CARD_BACK_IMAGE,

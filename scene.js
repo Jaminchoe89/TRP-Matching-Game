@@ -7,7 +7,7 @@ const { animate } = window.Motion;
 const COLUMNS = 4;
 const ROWS = 3;
 const CARD_W = 1;
-const CARD_H = 1.16;
+const CARD_H = 1.6;
 const CARD_D = 0.09;
 const CORNER = 0.085;
 const GAP = 0.13;
@@ -75,7 +75,7 @@ function paintLantern() {
   return texture;
 }
 
-export async function createScene({ canvas, boardArea, clearArea, faceUrls, backUrl, ramUrl, raysUrl, onLayout }) {
+export async function createScene({ canvas, boardArea, clearArea, timerArea, faceUrls, backUrl, ramUrl, raysUrl, onLayout }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -499,6 +499,7 @@ export async function createScene({ canvas, boardArea, clearArea, faceUrls, back
     const halfW = width / unitPx / 2;
     const halfH = height / unitPx / 2;
     const spaceAbove = boardArea.previousElementSibling.getBoundingClientRect().top / unitPx;
+    const lanternRoom = timerArea.getBoundingClientRect().top / unitPx;
     const spaceBelow = (height - area.bottom) / unitPx;
     const wide = halfW > BOARD_W / 2 + 0.9;
     Object.assign(view, { halfW, halfH, x: offsetX, y: offsetY, wide, above: spaceAbove, below: spaceBelow });
@@ -517,11 +518,11 @@ export async function createScene({ canvas, boardArea, clearArea, faceUrls, back
 
     lanterns.forEach(({ object, home }, i) => {
       const side = i ? 1 : -1;
-      // Landscape: either side of the board. Portrait: above the title, if there is headroom.
-      const size = wide ? Math.min(1.45, sideRoom * 0.56) : Math.min(1.5, spaceAbove / 1.36);
-      object.visible = wide || spaceAbove > 0.5;
+      // Landscape: either side of the board. Portrait: either side of the headline, above the timer.
+      const size = wide ? Math.min(1.45, sideRoom * 0.56) : Math.min(halfW * 0.33, lanternRoom / 1.45);
+      object.visible = wide || lanternRoom > 0.5;
       object.scale.setScalar(size);
-      home.set(offsetX + side * (wide ? BOARD_W / 2 + sideRoom * 0.56 : halfW * 0.68), top - size * (wide ? 0.98 : 0.52), 0);
+      home.set(offsetX + side * (wide ? BOARD_W / 2 + sideRoom * 0.56 : halfW * 0.78), top - size * (wide ? 0.98 : 0.52), 0);
     });
 
     // The sheep stands at the left with two coins; two ingots sit at the right.
