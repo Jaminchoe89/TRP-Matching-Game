@@ -58,32 +58,50 @@ body {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: clamp(8px, 2.6vmin, 30px);
 }
 
 .hud-title {
+  /* Clear space on every side of the wordmark = its own full height. */
+  --logo: 45vmin;
+  --clear: calc(var(--logo) * 0.159);
+  display: grid;
+  justify-items: center;
   grid-column: 2;
   text-align: center;
 }
 
 .season {
-  margin: 0 0 clamp(4px, 1vmin, 12px);
-  line-height: 0;
-}
-
-.season img {
-  width: clamp(220px, 59vmin, 900px);
-  height: auto;
-}
-
-.hud h1 {
   margin: 0;
   line-height: 0;
 }
 
-.hud h1 img {
-  width: 82%;
+.season img {
+  width: calc(var(--logo) * 1.27);
   height: auto;
+  aspect-ratio: 1292.89 / 106;
+}
+
+.hud h1 {
+  margin: 0;
+  padding: var(--clear);
+  line-height: 0;
+}
+
+.hud h1 img {
+  width: var(--logo);
+  height: auto;
+  aspect-ratio: 1200 / 190.51;
+}
+
+/* Height is scarce in landscape, so the title is smaller there. */
+@media (orientation: landscape) {
+  .playfield {
+    gap: 0;
+  }
+
+  .hud-title {
+    --logo: 38vmin;
+  }
 }
 
 /* Gold corner lines, fading out along the top and sides */
@@ -142,25 +160,13 @@ body {
     0 10px 24px rgba(0, 0, 0, 0.5);
 }
 
-.hud h1 {
-  margin: 0;
-  font-size: clamp(1.5rem, 5.2vmin, 4rem);
-  font-weight: 800;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-  text-shadow:
-    0 1px 0 #f3c9dc,
-    0 3px 0 #c06a94,
-    0 10px 22px rgba(0, 0, 0, 0.55);
-}
-
 .timer-ring {
   --timer-progress: 1;
   --ring: var(--gold);
   position: relative;
   flex: none;
-  width: clamp(56px, 12.5vmin, 150px);
+  justify-self: start;
+  width: clamp(46px, 12.5vmin, 150px);
   aspect-ratio: 1;
   display: grid;
   place-items: center;

@@ -75,7 +75,7 @@ function paintLantern() {
   return texture;
 }
 
-export async function createScene({ canvas, boardArea, faceUrls, backUrl, ramUrl, raysUrl, onLayout }) {
+export async function createScene({ canvas, boardArea, clearArea, faceUrls, backUrl, ramUrl, raysUrl, onLayout }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -151,7 +151,21 @@ export async function createScene({ canvas, boardArea, faceUrls, backUrl, ramUrl
   const shade = new THREE.Mesh(table.geometry, new THREE.ShadowMaterial({ color: "#8a3d10", opacity: 0.17 }));
   shade.position.z = WALL_Z + 0.01;
   shade.receiveShadow = true;
-  scene.add(table, shade);
+  // Plain cream patch that fades the pattern out around the wordmark.
+  const FADE = 64;
+  const fade = new Uint8Array(FADE * FADE * 4);
+  const edge = (i) => THREE.MathUtils.smoothstep(Math.min(i, FADE - 1 - i) / (FADE - 1), 0, 0.1);
+  for (let i = 0; i < FADE * FADE; i += 1) fade.fill(255 * edge(i % FADE) * edge(Math.floor(i / FADE)), i * 4, i * 4 + 4);
+  const fadeTexture = new THREE.DataTexture(fade, FADE, FADE);
+  fadeTexture.magFilter = fadeTexture.minFilter = THREE.LinearFilter;
+  fadeTexture.needsUpdate = true;
+  const clearing = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1),
+    new THREE.MeshBasicMaterial({ color: CREAM, alphaMap: fadeTexture, transparent: true, depthWrite: false })
+  );
+  clearing.position.z = WALL_Z + 0.005;
+  clearing.renderOrder = -1;
+  scene.add(table, clearing, shade);
 
   const board = new THREE.Group();
   board.rotation.x = -0.1; // lean the top row away for depth
@@ -488,6 +502,12 @@ export async function createScene({ canvas, boardArea, faceUrls, backUrl, ramUrl
     const spaceBelow = (height - area.bottom) / unitPx;
     const wide = halfW > BOARD_W / 2 + 0.9;
     Object.assign(view, { halfW, halfH, x: offsetX, y: offsetY, wide, above: spaceAbove, below: spaceBelow });
+    const zone = clearArea.getBoundingClientRect();
+    const wallScale = (distance - WALL_Z) / distance / unitPx;
+    clearing.position.x = offsetX + (zone.left + zone.width / 2 - width / 2) * wallScale;
+    clearing.position.y = offsetY - (zone.top + zone.height / 2 - height / 2) * wallScale;
+    // Oversized so the soft edge stays outside the clear space as the camera drifts.
+    clearing.scale.set((zone.width + zone.height * 0.5) * wallScale, zone.height * 1.5 * wallScale, 1);
     const sideRoom = halfW - BOARD_W / 2;
     const top = offsetY + halfH;
     const bottom = offsetY - halfH;
@@ -687,7 +707,7 @@ export async function createScene({ canvas, boardArea, faceUrls, backUrl, ramUrl
         const reach = BOARD_W / 2 + 0.2 + across * (view.halfW - BOARD_W / 2 - 0.3);
         dummy.position.set(view.x + side * reach, view.y + (along * 1.5 - 0.55) * view.halfH, WALL_Z + 0.03);
       } else {
-        const y = side > 0 ? view.halfH - along * view.above * 0.85 : -view.halfH + (0.4 + along * 0.55) * view.below;
+        const y = side > 0 ? view.halfH - along * Math.max(0, view.above - 0.3) : -view.halfH + (0.4 + along * 0.55) * view.below;
         dummy.position.set(view.x + (across * 2 - 1) * view.halfW * 0.92, view.y + y, WALL_Z + 0.03);
       }
       dummy.rotation.set(0, 0, 0);

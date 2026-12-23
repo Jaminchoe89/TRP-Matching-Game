@@ -1,8 +1,8 @@
-import { createScene } from "./scene.js?v=20261223e";
-import { DIGITS } from "./digits.js?v=20261223e";
-import { playSound, setMusicUrgent, startMusic, stopMusic, unlockAudio } from "./audio.js?v=20261223e";
+import { createScene } from "./scene.js?v=20261223f";
+import { DIGITS } from "./digits.js?v=20261223f";
+import { playSound, setMusicUrgent, startMusic, stopMusic, unlockAudio } from "./audio.js?v=20261223f";
 
-const V = "20261223e";
+const V = "20261223f";
 const TURN_LENGTH = 20;
 const CARD_COUNT = 12;
 const TARGET_MATCHED_PAIRS = 3;
@@ -104,7 +104,7 @@ function updateTimer() {
   const urgent = state.started && state.timer <= 5;
   timerRing.classList.toggle("urgent", urgent);
   if (urgent && !calm) {
-    animate(timerRing, { scale: [1.16, 1] }, { duration: 0.45 });
+    animate(timerRing, { scale: [0.86, 1] }, { duration: 0.45 });
   }
 }
 
@@ -287,6 +287,7 @@ try {
   stage = await createScene({
     canvas: document.querySelector("#stage"),
     boardArea: gameBoard,
+    clearArea: document.querySelector(".hud h1"),
     faceUrls: Object.values(FACE).map((face) => face.image),
     backUrl: CARD_BACK_IMAGE,
     ramUrl: `./assets/scene/ram.png?v=${V}`,
