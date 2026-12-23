@@ -1,8 +1,8 @@
-import { createScene } from "./scene.js?v=20261223f";
-import { DIGITS } from "./digits.js?v=20261223f";
-import { playSound, setMusicUrgent, startMusic, stopMusic, unlockAudio } from "./audio.js?v=20261223f";
+import { createScene } from "./scene.js?v=20261223g";
+import { DIGITS } from "./digits.js?v=20261223g";
+import { playSound, setMusicUrgent, startMusic, stopMusic, unlockAudio } from "./audio.js?v=20261223g";
 
-const V = "20261223f";
+const V = "20261223g";
 const TURN_LENGTH = 20;
 const CARD_COUNT = 12;
 const TARGET_MATCHED_PAIRS = 3;
@@ -43,7 +43,18 @@ const overlayLogo = document.querySelector("#overlay-logo");
 const overlayMessage = document.querySelector("#overlay-message");
 const overlayInstructions = document.querySelector("#overlay-instructions");
 const overlayButton = document.querySelector("#overlay-button");
+const headerLogo = document.querySelector(".hud h1");
 let stage = null;
+
+// Centre the panel, but keep it below the header wordmark's clear space when the screen is tall enough.
+const placeOverlay = new ResizeObserver(() => {
+  const height = overlayPanel.offsetHeight;
+  const centred = (window.innerHeight - height) / 2;
+  const top = headerLogo.getBoundingClientRect().bottom;
+  const fits = top + height + 14 <= window.innerHeight;
+  overlayPanel.style.top = fits && top > centred ? `${top - centred}px` : "";
+});
+[overlayPanel, headerLogo, gameBoard].forEach((element) => placeOverlay.observe(element));
 
 // Transparent buttons sit over the 3D cards: they take taps and keyboard focus.
 const buttons = Array.from({ length: CARD_COUNT }, (_, index) => {

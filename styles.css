@@ -241,6 +241,7 @@ body {
 }
 
 .overlay-panel {
+  position: relative;
   width: min(100%, 74vmin);
   min-width: min(100%, 340px);
   display: grid;
@@ -263,6 +264,8 @@ body {
 .overlay-logo {
   width: min(100%, 48vmin);
   height: auto;
+  /* Clear space of one "T" height above and below. */
+  margin: 2.8vmin 0;
 }
 
 .overlay-message {
