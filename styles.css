@@ -155,23 +155,6 @@ body {
   transform: scaleX(-1);
 }
 
-.overlay-greeting {
-  margin: 0;
-  color: var(--gold);
-  font-family: "Noto Serif SC", "Microsoft YaHei", "PingFang SC", serif;
-  font-weight: 900;
-}
-
-.overlay-greeting {
-  font-size: clamp(2.2rem, 8.4vmin, 6rem);
-  line-height: 1.1;
-  letter-spacing: 0.12em;
-  margin-right: -0.12em;
-  text-shadow:
-    0 3px 0 var(--gold-deep),
-    0 10px 24px rgba(0, 0, 0, 0.5);
-}
-
 .timer-ring {
   --timer-progress: 1;
   --ring: var(--gold);

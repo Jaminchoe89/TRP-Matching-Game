@@ -1,8 +1,8 @@
-import { createScene } from "./scene.js?v=20261223h";
-import { DIGITS } from "./digits.js?v=20261223h";
-import { playSound, setMusicUrgent, startMusic, stopMusic, unlockAudio } from "./audio.js?v=20261223h";
+import { createScene } from "./scene.js?v=20261223i";
+import { DIGITS } from "./digits.js?v=20261223i";
+import { playSound, setMusicUrgent, startMusic, stopMusic, unlockAudio } from "./audio.js?v=20261223i";
 
-const V = "20261223h";
+const V = "20261223i";
 const TURN_LENGTH = 20;
 const CARD_COUNT = 12;
 const TARGET_MATCHED_PAIRS = 3;
@@ -38,7 +38,6 @@ const timerArt = document.querySelector("#timer-art");
 const timerRing = document.querySelector(".timer-ring");
 const gameOverlay = document.querySelector("#game-overlay");
 const overlayPanel = document.querySelector(".overlay-panel");
-const overlayGreeting = document.querySelector("#overlay-greeting");
 const overlayLogo = document.querySelector("#overlay-logo");
 const overlayMessage = document.querySelector("#overlay-message");
 const overlayInstructions = document.querySelector("#overlay-instructions");
@@ -123,9 +122,7 @@ function matchedPairCount() {
   return state.cards.filter((card) => card.matched).length / 2;
 }
 
-function showOverlay(buttonLabel, message = "", greeting = "") {
-  overlayGreeting.textContent = greeting;
-  overlayGreeting.hidden = !greeting;
+function showOverlay(buttonLabel, message = "") {
   overlayMessage.textContent = message;
   overlayMessage.hidden = !message;
   overlayLogo.hidden = Boolean(message);
@@ -193,7 +190,7 @@ function finishGame() {
   const won = matchedPairs >= TARGET_MATCHED_PAIRS;
   playSound(won ? "win" : "timeup");
   if (won) stage?.celebrate();
-  showOverlay("Play Again", buildEndMessage(matchedPairs), won ? "恭喜发财" : "");
+  showOverlay("Play Again", buildEndMessage(matchedPairs));
   state.endOverlayHandle = window.setTimeout(showIntroOverlay, 5000);
 }
 
