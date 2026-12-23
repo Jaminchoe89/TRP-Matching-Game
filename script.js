@@ -1,8 +1,8 @@
-import { createScene } from "./scene.js?v=20261223d";
-import { DIGITS } from "./digits.js?v=20261223d";
-import { playSound, setMusicUrgent, startMusic, stopMusic, unlockAudio } from "./audio.js?v=20261223d";
+import { createScene } from "./scene.js?v=20261223e";
+import { DIGITS } from "./digits.js?v=20261223e";
+import { playSound, setMusicUrgent, startMusic, stopMusic, unlockAudio } from "./audio.js?v=20261223e";
 
-const V = "20261223d";
+const V = "20261223e";
 const TURN_LENGTH = 20;
 const CARD_COUNT = 12;
 const TARGET_MATCHED_PAIRS = 3;
@@ -12,7 +12,7 @@ const FACE = {
   scale: { image: `./assets/cards/Front 2.png?v=${V}`, name: "Scale, US $1.86 trn" },
   expertise: { image: `./assets/cards/Front 3.png?v=${V}`, name: "Expertise, 750+" },
   reach: { image: `./assets/cards/Front 4.png?v=${V}`, name: "Reach, 50+" },
-  confidence: { image: `./assets/cards/Front 5.png?v=${V}`, name: "Invest with confidence, T. Rowe Price" },
+  confidence: { image: `./assets/cards/Front 5.png?v=${V}`, name: "T. Rowe Price, Invest with confidence" },
 };
 // Six pairs. The brand card appears four times, and any two of the four match.
 const PAIRS = [...Object.keys(FACE), "confidence"];
