@@ -1,5 +1,5 @@
-// Chinese New Year scene: thick gold cards on a cream wall, red lanterns, the
-// T. Rowe Price sheep, coins, ingots, red hills, sparkles and confetti.
+// Chinese New Year scene: thick gold cards on a cream wall, red lanterns,
+// gold ingots and coins, red hills, sparkles and confetti.
 import * as THREE from "three";
 import { RoomEnvironment } from "./vendor/RoomEnvironment.js";
 
@@ -75,7 +75,7 @@ function paintLantern() {
   return texture;
 }
 
-export async function createScene({ canvas, boardArea, clearArea, timerArea, faceUrls, backUrl, ramUrl, raysUrl, onLayout }) {
+export async function createScene({ canvas, boardArea, clearArea, timerArea, faceUrls, backUrl, ingotsUrl, ingotUrl, onLayout }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -95,8 +95,8 @@ export async function createScene({ canvas, boardArea, clearArea, timerArea, fac
     texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
     return texture;
   };
-  const [backTexture, ramTexture, raysTexture, ...faceTextures] = await Promise.all(
-    [backUrl, ramUrl, raysUrl, ...faceUrls].map(loadTexture)
+  const [backTexture, ingotsTexture, ingotTexture, ...faceTextures] = await Promise.all(
+    [backUrl, ingotsUrl, ingotUrl, ...faceUrls].map(loadTexture)
   );
 
   // --- lighting -----------------------------------------------------------
@@ -318,79 +318,29 @@ export async function createScene({ canvas, boardArea, clearArea, timerArea, fac
     return group;
   }
 
-  const coinShape = new THREE.Shape().absarc(0, 0, 0.3, 0, Math.PI * 2);
-  const hole = new THREE.Path();
-  [[-1, -1], [-1, 1], [1, 1], [1, -1], [-1, -1]].forEach(([x, y], i) => hole[i ? "lineTo" : "moveTo"](x * 0.085, y * 0.085));
-  coinShape.holes.push(hole);
-  const coinGeometry = new THREE.ExtrudeGeometry(coinShape, {
-    depth: 0.05,
-    bevelThickness: 0.02,
-    bevelSize: 0.02,
-    bevelSegments: 4,
-    curveSegments: 48,
-  }).center();
-  const makeCoin = () => new THREE.Mesh(coinGeometry, goldMaterial);
-
-  // Gold ingot: a boat-shaped hull with raised ends and a dome in the middle.
-  const hullGeometry = new THREE.SphereGeometry(0.4, 48, 32);
-  for (let i = 0, p = hullGeometry.attributes.position; i < p.count; i += 1) {
-    const x = p.getX(i) * 1.15;
-    const y = p.getY(i);
-    p.setXYZ(i, x, (y > 0 ? y * 0.12 : y * 0.6) + x * x * 1.25, p.getZ(i) * 0.62);
-  }
-  hullGeometry.computeVertexNormals();
-  const domeGeometry = new THREE.SphereGeometry(0.2, 32, 24);
-  function makeIngot() {
-    const group = new THREE.Group();
-    const dome = new THREE.Mesh(domeGeometry, goldMaterial);
-    dome.position.y = 0.06;
-    group.add(new THREE.Mesh(hullGeometry, goldMaterial), dome);
-    return group;
-  }
-
   const lanterns = Array.from({ length: 2 }, (_, i) => ({ object: makeLantern(), phase: i * 1.9, home: new THREE.Vector3() }));
-  const treasures = Array.from({ length: 4 }, (_, i) => ({
-    object: i < 2 ? makeCoin() : makeIngot(),
-    coin: i < 2,
-    phase: i * 1.7,
-    home: new THREE.Vector3(),
-  }));
-  [...lanterns, ...treasures].forEach(({ object }) => {
-    object.traverse((child) => {
-      child.castShadow = true;
-    });
-    scene.add(object);
-  });
+  lanterns.forEach(({ object }) => scene.add(object));
 
-  // The sheep is flat artwork standing in the scene; it casts a real shadow.
-  const ram = new THREE.Group();
-  const picture = (texture, width, x, y) => {
-    const { width: w, height: h } = texture.image;
-    const mesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(width, (width * h) / w),
-      new THREE.MeshBasicMaterial({ map: texture, transparent: true, alphaTest: 0.02 })
-    );
-    mesh.position.set(x, y, 0);
-    ram.add(mesh);
-    return mesh;
-  };
-  // Sized so the sheep is 1 unit tall with its feet at the origin.
-  const RAM_W = ramTexture.image.width / ramTexture.image.height;
-  const ramBody = picture(ramTexture, RAM_W, 0, 0.5);
-  ramBody.castShadow = true;
-  ramBody.customDepthMaterial = new THREE.MeshDepthMaterial({
-    depthPacking: THREE.RGBADepthPacking,
-    map: ramTexture,
-    alphaTest: 0.5,
+  // Rendered gold standing on the hills: the wide group for a vertical screen,
+  // one ingot on each side of the board for a landscape screen.
+  const treasures = [
+    { texture: ingotsTexture, wide: false, side: 0 },
+    { texture: ingotTexture, wide: true, side: -1 },
+    { texture: ingotTexture, wide: true, side: 1 },
+  ].map((item) => {
+    const { width, height } = item.texture.image;
+    // One unit wide, with its base at the origin so it stretches upwards.
+    const geometry = new THREE.PlaneGeometry(1, height / width).translate(0, height / width / 2, 0);
+    const material = new THREE.MeshBasicMaterial({ map: item.texture, transparent: true, side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(geometry, material);
+    scene.add(mesh);
+    return { ...item, mesh, aspect: width / height, size: 1 };
   });
-  const rays = picture(raysTexture, raysTexture.image.width / ramTexture.image.height, 0.392, 1.041);
-  const ramHome = new THREE.Vector3();
-  const hop = { y: 0 };
+  const bounce = { y: 0 };
   function cheer(times = 1) {
     if (calm) return;
-    animate(hop, { y: [0, ...Array.from({ length: times }, () => [0.16, 0]).flat()] }, { duration: 0.42 * times, ease: "easeOut" });
+    animate(bounce, { y: [0, ...Array.from({ length: times }, () => [0.14, 0]).flat()] }, { duration: 0.42 * times, ease: "easeOut" });
   }
-  scene.add(ram);
 
   // Red hills with gold trim along the bottom. Heights are 0 to 1 across x -1 to 1.
   const hillMaterial = (color) => new THREE.MeshBasicMaterial({ color });
@@ -525,24 +475,12 @@ export async function createScene({ canvas, boardArea, clearArea, timerArea, fac
       home.set(offsetX + side * (wide ? BOARD_W / 2 + sideRoom * 0.56 : halfW * 0.78), top - size * (wide ? 0.98 : 0.52), 0);
     });
 
-    // The sheep stands at the left with two coins; two ingots sit at the right.
-    const props = wide || spaceBelow > 0.75;
-    const ramSize = wide ? Math.min(sideRoom * 0.84, halfH * 0.8) : Math.min(1.8, (spaceBelow - 0.12) * 0.76);
-    ram.visible = props;
-    ram.scale.setScalar(ramSize);
-    ramHome.set(wide ? offsetX - BOARD_W / 2 - sideRoom * 0.47 : offsetX - halfW * 0.3, bottom + hillH * (wide ? 0.72 : 0.52), wide ? 0.05 : -0.1);
-    const unit = ramSize * (wide ? 0.55 : 0.62);
-    const left = wide ? offsetX - BOARD_W / 2 - sideRoom * 0.47 - ramSize * 0.4 : ramHome.x - ramSize * 0.62;
-    const right = wide ? offsetX + BOARD_W / 2 + sideRoom * 0.52 : offsetX + halfW * 0.5;
-    [
-      [left - unit * 0.12, hillH * 0.95 + unit * 0.12, 0.12, 0.8],
-      [left + unit * 0.42, hillH * 0.72, 0.3, 0.72],
-      [right + unit * 0.4, hillH * 0.95 + unit * 0.16, 0.12, 1.02],
-      [right - unit * 0.42, hillH * 0.8, 0.3, 0.82],
-    ].forEach(([x, y, z, size], i) => {
-      treasures[i].object.visible = props;
-      treasures[i].object.scale.setScalar(size * unit);
-      treasures[i].home.set(x, bottom + y, z);
+    const room = spaceBelow - 0.12;
+    treasures.forEach((item) => {
+      item.mesh.visible = item.wide === wide && (wide || spaceBelow > 0.45);
+      item.size = wide ? sideRoom * 0.86 : Math.min(halfW * 1.76, room * 0.86 * item.aspect);
+      const x = offsetX + item.side * (BOARD_W / 2 + sideRoom * 0.52);
+      item.mesh.position.set(x, bottom + (wide ? hillH * 0.34 : Math.min(hillH * 0.09, room * 0.06)), 0.1);
     });
 
     const boxes = cards.map(({ home }) => {
@@ -687,17 +625,9 @@ export async function createScene({ canvas, boardArea, clearArea, timerArea, fac
       object.position.set(home.x + swing * 1.6, home.y, home.z);
       object.rotation.set(0, Math.sin(time * 0.5 + phase) * 0.3 * drift, swing);
     });
-    treasures.forEach(({ object, coin, home, phase }) => {
-      object.position.set(home.x, home.y, home.z);
-      if (coin) object.rotation.set(-0.5, 0.28 + Math.sin(time * 0.9 + phase) * 0.22 * drift, 0.1);
-      else object.rotation.set(0.42, Math.sin(time * 0.5 + phase) * 0.3 * drift, 0);
+    treasures.forEach(({ mesh, size, side }) => {
+      mesh.scale.set(side > 0 ? -size : size, size * (1 + bounce.y), 1);
     });
-    const breathe = Math.sin(time * 2.1) * 0.012 * drift;
-    ram.position.set(ramHome.x, ramHome.y + hop.y * ram.scale.x, ramHome.z);
-    ram.rotation.z = Math.sin(time * 1.05) * 0.025 * drift;
-    ramBody.scale.set(1 - breathe, 1 + breathe, 1);
-    ramBody.position.y = 0.5 + breathe / 2;
-    rays.scale.setScalar(1 + Math.sin(time * 4.2) * 0.1 * drift);
     for (let i = 0; i < SPARKLES; i += 1) {
       const twinkle = calm ? 0.7 : Math.max(0, Math.sin(time * 1.1 + i * 2.4));
       // Only in the open wall around the board, never behind the title.
