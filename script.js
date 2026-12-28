@@ -1,8 +1,8 @@
-import { createScene } from "./scene.js?v=20261228b";
-import { DIGITS } from "./digits.js?v=20261228b";
-import { playSound, setMusicUrgent, startMusic, stopMusic, unlockAudio } from "./audio.js?v=20261228b";
+import { createScene } from "./scene.js?v=20261228c";
+import { DIGITS } from "./digits.js?v=20261228c";
+import { playSound, setMusicUrgent, startMusic, stopMusic, unlockAudio } from "./audio.js?v=20261228c";
 
-const V = "20261228b";
+const V = "20261228c";
 const TURN_LENGTH = 20;
 const CARD_COUNT = 12;
 const TARGET_MATCHED_PAIRS = 3;
